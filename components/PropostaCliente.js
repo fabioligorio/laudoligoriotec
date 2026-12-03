@@ -5,10 +5,20 @@ import { Logo } from './Marca';
 import { brl, fdate } from '@/lib/format';
 import { totalProposta, validaAte, vencida, numeroProposta, WHATSAPP_EMPRESA } from '@/lib/propostas';
 
+// 00.000.000/0000-00 ou 000.000.000-00
+function mascaraDoc(v) {
+  const d = v.replace(/\D/g, '').slice(0, 14);
+  if (d.length <= 11) return d.replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+  return d.replace(/^(\d{2})(\d)/, '$1.$2').replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3').replace(/\.(\d{3})(\d)/, '.$1/$2').replace(/(\d{4})(\d)/, '$1-$2');
+}
+const mascaraCpf = (v) => mascaraDoc(v.replace(/\D/g, '').slice(0, 11));
+
 export default function PropostaCliente({ p: inicial, token }) {
   const [p, setP] = useState(inicial);
   const [nome, setNome] = useState('');
   const [aceite, setAceite] = useState(false);
+  const [ct, setCt] = useState({ razao: inicial.cliente || '', documento: '', endereco: '', cpf: '' });
+  const temContrato = !!String(inicial.contrato || '').trim();
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState('');
   const num = numeroProposta(p);
@@ -21,13 +31,20 @@ export default function PropostaCliente({ p: inicial, token }) {
     e.preventDefault();
     setErro('');
     if (nome.trim().length < 3) { setErro('Digite o seu nome completo.'); return; }
-    if (!aceite) { setErro('Marque a caixa confirmando que leu e aprova a proposta.'); return; }
+    if (temContrato) {
+      const dig = (v) => v.replace(/\D/g, '');
+      if (ct.razao.trim().length < 3) { setErro('Informe a razão social ou o nome do contratante.'); return; }
+      if (![11, 14].includes(dig(ct.documento).length)) { setErro('Informe o CNPJ (ou CPF) do contratante.'); return; }
+      if (ct.endereco.trim().length < 8) { setErro('Informe o endereço completo.'); return; }
+      if (dig(ct.cpf).length !== 11) { setErro('Informe o seu CPF.'); return; }
+    }
+    if (!aceite) { setErro(temContrato ? 'Marque a caixa confirmando que leu e aceita a proposta e o contrato.' : 'Marque a caixa confirmando que leu e aprova a proposta.'); return; }
     setEnviando(true);
     try {
       const res = await fetch('/api/proposta/aprovar', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ token, nome }),
+        body: JSON.stringify({ token, nome, ...(temContrato ? { contratante: ct } : {}) }),
       });
       const j = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(j.erro || 'Não foi possível aprovar.');
@@ -58,7 +75,8 @@ export default function PropostaCliente({ p: inicial, token }) {
         </div>
         <div className="prop-barra-acoes">
           <button type="button" className="btn" onClick={() => window.print()}>Baixar PDF</button>
-          {p.status !== 'aprovada' && !venceu && p.status !== 'recusada' && <a className="btn primary" href="#aprovar">Aprovar</a>}
+          {temContrato && <a className="btn so-desktop" href="#contrato">Contrato</a>}
+          {p.status !== 'aprovada' && !venceu && p.status !== 'recusada' && <a className="btn primary" href="#aprovar">{temContrato ? 'Aceitar' : 'Aprovar'}</a>}
         </div>
       </div>
 
@@ -69,14 +87,16 @@ export default function PropostaCliente({ p: inicial, token }) {
           {p.status === 'aprovada' ? (
             <div className="prop-ok">
               <span className="vis-ok-ic" aria-hidden="true">✓</span>
-              <h2>Proposta aprovada!</h2>
+              <h2>{temContrato ? 'Proposta e contrato aceitos!' : 'Proposta aprovada!'}</h2>
               <p>
-                Aprovada por <b>{p.aprovacao?.nome}</b> em {new Date(p.aprovacao?.em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}.
-                Obrigado pela confiança. Vamos falar com você para combinar os próximos passos.
+                {temContrato ? 'Aceitos' : 'Aprovada'} por <b>{p.aprovacao?.nome}</b> em {new Date(p.aprovacao?.em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}.
+                {temContrato
+                  ? ' Obrigado pela confiança. O trabalho começa após o pagamento da 1ª parcela, conforme o contrato; vamos falar com você para combinar o início.'
+                  : ' Obrigado pela confiança. Vamos falar com você para combinar os próximos passos.'}
               </p>
               <div className="cli-acoes">
-                <a className="btn primary" href={zap(`Olá! Acabei de aprovar a proposta nº ${num} – ${assunto}.`)} target="_blank" rel="noopener">Avisar pelo WhatsApp</a>
-                <button type="button" className="btn" onClick={() => window.print()}>Baixar PDF aprovado</button>
+                <a className="btn primary" href={zap(temContrato ? `Olá! Acabei de aceitar a proposta nº ${num} e o contrato – ${assunto}.` : `Olá! Acabei de aprovar a proposta nº ${num} – ${assunto}.`)} target="_blank" rel="noopener">Avisar pelo WhatsApp</a>
+                <button type="button" className="btn" onClick={() => window.print()}>{temContrato ? 'Baixar PDF com o contrato' : 'Baixar PDF aprovado'}</button>
               </div>
             </div>
           ) : venceu || p.status === 'recusada' ? (
@@ -87,17 +107,41 @@ export default function PropostaCliente({ p: inicial, token }) {
             </div>
           ) : (
             <form className="prop-form" onSubmit={aprovar} noValidate>
-              <h2>Aprovar a proposta</h2>
-              <p>Confira os itens e as condições acima. Para aprovar, digite o seu nome e confirme.</p>
-              <label>Seu nome completo
+              <h2>{temContrato ? 'Aceitar a proposta e o contrato' : 'Aprovar a proposta'}</h2>
+              <p>
+                {temContrato
+                  ? 'Confira a proposta e o contrato acima. Preencha os dados do contratante: eles entram no contrato, e o aceite vale como assinatura.'
+                  : 'Confira os itens e as condições acima. Para aprovar, digite o seu nome e confirme.'}
+              </p>
+              {temContrato && (
+                <>
+                  <label>Razão social ou nome do contratante
+                    <input value={ct.razao} onChange={(e) => setCt({ ...ct, razao: e.target.value })} autoComplete="organization" maxLength={160} />
+                  </label>
+                  <label>CNPJ (ou CPF, se for pessoa física)
+                    <input inputMode="numeric" value={ct.documento} onChange={(e) => setCt({ ...ct, documento: mascaraDoc(e.target.value) })} placeholder="00.000.000/0000-00" />
+                  </label>
+                  <label>Endereço completo
+                    <input value={ct.endereco} onChange={(e) => setCt({ ...ct, endereco: e.target.value })} autoComplete="street-address" maxLength={250} placeholder="Rua, número, bairro, cidade/UF" />
+                  </label>
+                </>
+              )}
+              <label>{temContrato ? 'Seu nome completo (responsável)' : 'Seu nome completo'}
                 <input value={nome} onChange={(e) => setNome(e.target.value)} autoComplete="name" maxLength={120} />
               </label>
+              {temContrato && (
+                <label>Seu CPF
+                  <input inputMode="numeric" value={ct.cpf} onChange={(e) => setCt({ ...ct, cpf: mascaraCpf(e.target.value) })} placeholder="000.000.000-00" />
+                </label>
+              )}
               <label className="prop-check">
                 <input type="checkbox" checked={aceite} onChange={(e) => setAceite(e.target.checked)} />
-                <span>Li e aprovo a proposta nº {num}{p.cliente ? `, em nome de ${p.cliente}` : ''}, no valor de <b>R$ {brl(total)}</b>.</span>
+                {temContrato
+                  ? <span>Li e aceito a proposta nº {num}, no valor de <b>R$ {brl(total)}</b>, e o <a href="#contrato">Contrato de Prestação de Serviços</a>, como representante do contratante.</span>
+                  : <span>Li e aprovo a proposta nº {num}{p.cliente ? `, em nome de ${p.cliente}` : ''}, no valor de <b>R$ {brl(total)}</b>.</span>}
               </label>
               {erro && <p className="estado erro" role="alert">{erro}</p>}
-              <button type="submit" className="btn primary vis-enviar" disabled={enviando}>{enviando ? 'Aprovando…' : 'Aprovar proposta'}</button>
+              <button type="submit" className="btn primary vis-enviar" disabled={enviando}>{enviando ? 'Enviando…' : temContrato ? 'Aceitar proposta e contrato' : 'Aprovar proposta'}</button>
               <a className="btn" href={zap(`Olá! Tenho uma dúvida sobre a proposta nº ${num} – ${assunto}.`)} target="_blank" rel="noopener">Tirar uma dúvida no WhatsApp</a>
             </form>
           )}

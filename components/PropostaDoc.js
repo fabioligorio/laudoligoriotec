@@ -1,7 +1,7 @@
 import { Logo } from './Marca';
 import { brl, fdate } from '@/lib/format';
 import {
-  blocos, termo, subtotal, totalProposta, validaAte, dataExtenso, numeroProposta, FORNECEDOR, CONTATO,
+  blocos, termo, subtotal, totalProposta, validaAte, dataExtenso, numeroProposta, FORNECEDOR, CONTATO, preencherContrato,
 } from '@/lib/propostas';
 
 function Item({ t }) {
@@ -133,14 +133,48 @@ export default function PropostaDoc({ p }) {
             <b>✓ Proposta aprovada eletronicamente</b>
             <span>por {p.aprovacao.nome} em {new Date(p.aprovacao.em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</span>
           </p>
-        ) : (
+        ) : String(p.contrato || '').trim() ? null : (
           <div className="prop-assin">
             <span className="linha" />
             <span>Aprovação{p.cliente ? ` – ${p.cliente}` : ''} · Nome, assinatura e data</span>
           </div>
         )}
       </footer>
+
+      {String(p.contrato || '').trim() && <Contrato p={p} />}
     </article>
+  );
+}
+
+const quando = (iso) => new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+
+// Contrato de prestação de serviços, logo depois da proposta (página nova no PDF)
+export function Contrato({ p }) {
+  const c = p.aprovacao?.contratante;
+  return (
+    <section id="contrato" className="prop-contrato">
+      <header className="prop-cab">
+        <span className="prop-num">Anexo à proposta comercial nº {numeroProposta(p)}</span>
+      </header>
+      <h1>Contrato de Prestação de Serviços{p.titulo ? <em> · {p.titulo}</em> : null}</h1>
+      <div className="prop-contrato-txt"><Blocos texto={preencherContrato(p)} /></div>
+      <p className="prop-local">Curitiba, {p.aprovacao?.em ? dataExtenso(p.aprovacao.em.slice(0, 10)) : '____ de ______________ de ______'}.</p>
+      <div className="prop-assinaturas">
+        <div>
+          {p.aprovacao ? (
+            <p className="prop-aprovada">
+              <b>✓ Aceito eletronicamente</b>
+              <span>{c?.responsavel || p.aprovacao.nome}{c?.cpf ? `, CPF ${c.cpf}` : ''}, em {quando(p.aprovacao.em)}</span>
+            </p>
+          ) : <span className="linha" />}
+          <span className="rot">CONTRATANTE{c?.razao ? ` · ${c.razao}` : p.cliente ? ` · ${p.cliente}` : ''}</span>
+        </div>
+        <div>
+          <span className="linha" />
+          <span className="rot">CONTRATADA · LigorioTec · Fábio de Ligorio</span>
+        </div>
+      </div>
+    </section>
   );
 }
 

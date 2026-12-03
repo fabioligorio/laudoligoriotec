@@ -6,7 +6,7 @@ import PropostaDoc, { FolhasProposta } from './PropostaDoc';
 import { Texto, Area, Linhas, Foto } from './Campos';
 import { Logo } from './Marca';
 import { brl } from '@/lib/format';
-import { STATUS_PROPOSTA, numeroProposta, totalProposta, subtotal, vencida } from '@/lib/propostas';
+import { STATUS_PROPOSTA, numeroProposta, totalProposta, subtotal, vencida, modeloContrato } from '@/lib/propostas';
 import { zapDoCliente } from '@/lib/visitas';
 
 async function api(url, opts) {
@@ -171,7 +171,7 @@ export default function PropostaEditor({ inicial }) {
             <p className="aviso">Tudo é salvo sozinho. Quando terminar, gere o link na aba <b>Envio</b> e mande ao cliente pelo WhatsApp.</p>
           )}
           <div className="tabs" role="tablist">
-            {[['dados', 'Dados'], ['conteudo', 'Conteúdo'], ['invest', 'Investimento'], ['cond', 'Condições'], ['envio', 'Envio']].map(([k, t]) => (
+            {[['dados', 'Dados'], ['conteudo', 'Conteúdo'], ['invest', 'Investimento'], ['cond', 'Condições'], ['contrato', 'Contrato'], ['envio', 'Envio']].map(([k, t]) => (
               <button key={k} role="tab" aria-selected={aba === k} onClick={() => setAba(k)}>{t}</button>
             ))}
           </div>
@@ -271,6 +271,33 @@ export default function PropostaEditor({ inicial }) {
                 </fieldset>
               </div>
 
+              <div className="painel" hidden={aba !== 'contrato'}>
+                <fieldset>
+                  <legend>Contrato de prestação de serviços</legend>
+                  <p className="hint">
+                    O contrato aparece no link logo depois da proposta. Para aceitar, o cliente preenche razão social, CNPJ, endereço, nome e CPF, e marca que leu e aceita os dois. Esse aceite vale como assinatura e libera o início do trabalho.
+                  </p>
+                  {!String(p.contrato || '').trim() ? (
+                    <button type="button" className="btn primary" onClick={() => set('contrato', modeloContrato(p))}>Adicionar contrato (a partir do modelo)</button>
+                  ) : (
+                    <>
+                      <Area id="contrato" rotulo="Texto do contrato" linhas={22} valor={p.contrato} onChange={(v) => set('contrato', v)} />
+                      <details className="pe-campos">
+                        <summary>Campos automáticos que você pode usar no texto</summary>
+                        <ul>
+                          <li><code>{'{CONTRATANTE}'}</code>, <code>{'{DOCUMENTO}'}</code>, <code>{'{ENDERECO}'}</code>, <code>{'{RESPONSAVEL}'}</code>, <code>{'{CPF}'}</code>: o cliente preenche ao aceitar (antes, aparecem linhas em branco).</li>
+                          <li><code>{'{PROPOSTA}'}</code>: número da proposta. <code>{'{VALOR}'}</code>: total da proposta. <code>{'{METADE}'}</code>: metade do total. <code>{'{DATA_ACEITE}'}</code>: data do aceite.</li>
+                          <li>O texto segue as mesmas regras das seções: <code>## </code> para título de cláusula, <code>- </code> para lista; o que vem antes de ":" no início da linha (ex.: "CONTRATANTE:") fica em negrito.</li>
+                        </ul>
+                      </details>
+                      <button type="button" className="btn ghost" onClick={() => confirmar('semcontrato', () => set('contrato', ''))}>
+                        {armado === 'semcontrato' ? 'Confirmar: tirar o contrato desta proposta' : 'Tirar o contrato'}
+                      </button>
+                    </>
+                  )}
+                </fieldset>
+              </div>
+
               <div className="painel" hidden={aba !== 'cond'}>
                 <fieldset>
                   <legend>Condições comerciais</legend>
@@ -316,7 +343,15 @@ export default function PropostaEditor({ inicial }) {
                   <legend>Situação</legend>
                   {travada ? (
                     <>
-                      <p className="pe-aprov">✓ Aprovada por <b>{p.aprovacao?.nome}</b> em {hora(p.aprovacao?.em)}{p.aprovacao?.ip ? ` (endereço de internet ${p.aprovacao.ip})` : ''}.</p>
+                      <p className="pe-aprov">✓ {p.aprovacao?.contratante ? 'Proposta e contrato aceitos' : 'Aprovada'} por <b>{p.aprovacao?.nome}</b> em {hora(p.aprovacao?.em)}{p.aprovacao?.ip ? ` (endereço de internet ${p.aprovacao.ip})` : ''}.</p>
+                      {p.aprovacao?.contratante && (
+                        <dl className="vis-dados pe-contratante">
+                          <div><dt>Contratante</dt><dd>{p.aprovacao.contratante.razao}</dd></div>
+                          <div><dt>CNPJ/CPF</dt><dd>{p.aprovacao.contratante.documento}</dd></div>
+                          <div><dt>Endereço</dt><dd>{p.aprovacao.contratante.endereco}</dd></div>
+                          <div><dt>Responsável</dt><dd>{p.aprovacao.contratante.responsavel} · CPF {p.aprovacao.contratante.cpf}</dd></div>
+                        </dl>
+                      )}
                       <button type="button" className="btn warn" onClick={() => confirmar('reabrir', () => mudarStatus({ reabrir: true }, 'Proposta reaberta.'))}>
                         {armado === 'reabrir' ? 'Confirmar: apaga a aprovação do cliente' : 'Reabrir para editar'}
                       </button>

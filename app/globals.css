@@ -599,6 +599,17 @@ a.fin-linha:hover { background: var(--nevoa); }
 .prop-assin { display: flex; flex-direction: column; gap: 6px; max-width: 360px; font-size: 12.5px; color: var(--grafite); }
 .prop-assin .linha { display: block; height: 44px; border-bottom: 1px solid var(--preto); }
 @media screen { .prop-pagina .prop-aprov:has(.prop-assin) { display: none; } }
+.prop-contrato { margin-top: 44px; padding-top: 30px; border-top: 3px solid var(--verde); break-before: page; page-break-before: always; }
+.prop-contrato .prop-cab { border-bottom: 0; margin-bottom: 8px; padding-bottom: 0; }
+.prop-contrato h1 { font-size: 24px; margin-bottom: 18px; }
+.prop-contrato-txt { font-size: 13.5px; }
+.prop-contrato-txt h3 { font-size: 14.5px; margin-top: 20px; }
+.prop-contrato-txt p { text-align: justify; }
+.prop-local { margin-top: 22px !important; }
+.prop-assinaturas { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 26px; break-inside: avoid; page-break-inside: avoid; }
+.prop-assinaturas > div { display: flex; flex-direction: column; gap: 6px; justify-content: flex-end; }
+.prop-assinaturas .linha { display: block; height: 40px; border-bottom: 1px solid var(--preto); }
+.prop-assinaturas .rot { font-size: 12px; color: var(--grafite); }
 .prop-aprovada { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 12px 16px; border-radius: 12px; background: var(--soft); color: var(--verde-fundo); }
 .prop-aprovada span { color: var(--fg-soft); font-size: 13px; }
 
@@ -625,6 +636,11 @@ a.fin-linha:hover { background: var(--nevoa); }
 .pe-opc { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; }
 .pe-opc-topo { display: flex; gap: 6px; align-items: flex-end; }
 .pe-opc-topo > label { flex: 1; min-width: 0; }
+.pe-campos { font-size: 13px; color: var(--fg-soft); }
+.pe-campos summary { cursor: pointer; font-weight: 600; }
+.pe-campos ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; line-height: 1.45; }
+.pe-campos code { background: var(--nevoa); padding: 1px 5px; border-radius: 5px; font-size: 12px; }
+.pe-contratante { margin: 0; }
 .pe-link { display: block; padding: 10px 12px; background: var(--nevoa); border-radius: 10px; font-size: 12.5px; overflow-wrap: anywhere; }
 .pe-link-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
 .pe-aprov { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--soft); color: var(--verde-fundo); line-height: 1.45; }
@@ -668,6 +684,8 @@ a.fin-linha:hover { background: var(--nevoa); }
   .prop-doc h1 { font-size: 22pt; }
   .prop-doc h2 { font-size: 15pt; }
   .prop-lead { font-size: 12pt; }
+  .prop-contrato { margin-top: 0; padding-top: 0; border-top: 0; }
+  .prop-contrato-txt { font-size: 10pt; }
   .prop-fecho { margin-top: 14px !important; padding-top: 10px; }
   .prop-aprov { margin-top: 14px; }
   .prop-assin .linha { height: 30px; }
@@ -771,6 +789,9 @@ a.pt-card:hover { border-color: var(--preto); }
   .prop-info dt { padding: 8px 12px 2px; background: none; font-size: 11.5px; letter-spacing: .04em; text-transform: uppercase; }
   .prop-info dd { padding: 0 12px 10px; }
   .prop-imgs.n2, .prop-imgs.n3 { grid-template-columns: 1fr; }
+  .prop-assinaturas { grid-template-columns: 1fr; }
+  .prop-contrato h1 { font-size: 20px; }
+  .prop-contrato-txt p { text-align: left; }
   .prop-tab thead { display: none; }
   .prop-tab tbody tr { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px 8px; padding: 10px 0; border-bottom: 1px solid var(--line-soft); }
   .prop-tab tbody td { display: block; padding: 0; border: 0; }
