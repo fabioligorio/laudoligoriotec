@@ -4,7 +4,7 @@ import { Logo } from '@/components/Marca';
 
 export const dynamic = 'force-dynamic';
 export const metadata = {
-  title: 'Visita técnica · LigorioTec',
+  title: { absolute: 'Visita técnica · LigorioTec' },
   robots: { index: false, follow: false },
 };
 

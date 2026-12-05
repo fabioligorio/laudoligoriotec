@@ -4,7 +4,7 @@ import { portalDoCliente } from '@/lib/portal';
 import { Logo } from '@/components/Marca';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Seus atendimentos · LigorioTec', robots: { index: false, follow: false } };
+export const metadata = { title: { absolute: 'Seus atendimentos · LigorioTec' }, robots: { index: false, follow: false } };
 
 // Link único do cliente: tudo o que ele tem com a LigorioTec, num lugar só
 export default async function Pagina({ params }) {

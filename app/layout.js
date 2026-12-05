@@ -1,7 +1,7 @@
 import './globals.css';
 
 export const metadata = {
-  title: 'LigorioTec · Laudos e orçamentos',
+  title: { default: 'LigorioTec · Sistema', template: '%s · LigorioTec' },
   robots: { index: false, follow: false },
 };
 

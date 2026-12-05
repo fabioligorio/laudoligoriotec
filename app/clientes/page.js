@@ -4,7 +4,7 @@ import { contagens } from '@/lib/portal';
 import { exigirLogin } from '@/lib/sessao';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { manifest: '/manifest.webmanifest' };
+export const metadata = { title: 'Clientes', manifest: '/manifest.webmanifest' };
 
 export default async function Pagina() {
   await exigirLogin();

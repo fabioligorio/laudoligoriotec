@@ -9,7 +9,7 @@ export async function generateMetadata({ params }) {
   params = await params;
   const p = await propostaPorToken(params.token);
   return {
-    title: p ? `Proposta ${numeroProposta(p)} · LigorioTec` : 'LigorioTec',
+    title: { absolute: p ? `Proposta ${numeroProposta(p)} · LigorioTec` : 'LigorioTec' },
     robots: { index: false, follow: false },
   };
 }

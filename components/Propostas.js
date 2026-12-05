@@ -18,6 +18,14 @@ export default function Propostas({ inicial }) {
   const [ocupado, setOcupado] = useState(false);
   const [escolhendo, setEscolhendo] = useState(false);
 
+  // vindo da página inicial: /propostas?nova=1 abre a criação; /propostas?status=enviada já filtra
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    if (q.has('nova')) setEscolhendo(true);
+    if (ORDEM_PROPOSTA.includes(q.get('status'))) setFiltro(q.get('status'));
+    if (q.size) window.history.replaceState(null, '', '/propostas');
+  }, []);
+
   useEffect(() => {
     if (!escolhendo) return;
     const esc = (e) => e.key === 'Escape' && setEscolhendo(false);

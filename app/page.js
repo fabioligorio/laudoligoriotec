@@ -1,14 +1,151 @@
 import Inicio from '@/components/Inicio';
 import { listarRelatorios, listarVisitas, listarPropostas, listarClientes } from '@/lib/store';
+import { resumoProposta, STATUS_PROPOSTA } from '@/lib/propostas';
+import { dataDoConcluido, noPeriodo } from '@/lib/periodo';
+import { zapDoCliente, STATUS_VISITA } from '@/lib/visitas';
+import { rotuloStatus } from '@/lib/status';
 import { exigirLogin } from '@/lib/sessao';
 
 export const dynamic = 'force-dynamic';
 // só as telas internas podem ser instaladas como app (a página do cliente abre direto no navegador)
 export const metadata = { manifest: '/manifest.webmanifest' };
 
+// Uma fonte que falha vira null (a tela mostra "não foi possível carregar"), nunca uma lista vazia
+const seguro = (p) => p.then((v) => v, (e) => { console.error('Início:', e); return null; });
+// Saudação, data e hora no horário de Brasília, calculadas aqui: a tela já chega pronta, sem trocar texto
+const FUSO = 'America/Sao_Paulo';
+function cabecalho(agora) {
+  const hora = Number(new Intl.DateTimeFormat('pt-BR', { hour: 'numeric', hourCycle: 'h23', timeZone: FUSO }).format(agora));
+  const dia = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: FUSO }).format(agora);
+  return {
+    saudacao: hora < 5 ? 'Boa noite' : hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite',
+    dia: dia.charAt(0).toUpperCase() + dia.slice(1),
+    atualizado: new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: FUSO }).format(agora),
+  };
+}
+// data AAAA-MM-DD em Brasília, daqui a N dias
+const diaISO = (agora, mais = 0) => new Intl.DateTimeFormat('en-CA', { timeZone: FUSO }).format(new Date(agora.getTime() + mais * 86400000));
+// mais antigo primeiro dentro do mesmo grupo de urgência
+const porUrgencia = (a, b) => (a.grupo - b.grupo) || String(a.quando || '').localeCompare(String(b.quando || ''));
+// busca sem acento e sem maiúsculas
+const normal = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const digitos = (s) => String(s || '').replace(/\D/g, '');
+
 export default async function Pagina() {
   await exigirLogin();
-  const [lista, visitas, propostas, clientes] = await Promise.all([listarRelatorios(), listarVisitas().catch(() => []), listarPropostas().catch(() => []), listarClientes().catch(() => [])]);
-  const conta = (s) => lista.filter((r) => r.status === s).length;
-  return <Inicio aguardando={conta('aguardando')} rascunhos={conta('rascunho')} concluidos={conta('concluido')} visitasNovas={visitas.filter((v) => v.status === 'nova').length} visitasAbertas={visitas.filter((v) => v.status === 'nova' || v.status === 'agendada').length} propostasEnviadas={propostas.filter((p) => p.status === 'enviada').length} propostasAprovadas={propostas.filter((p) => p.status === 'aprovada').length} clientes={clientes.length} />;
+  const [rel, vis, props, clis] = await Promise.all([
+    seguro(listarRelatorios()), seguro(listarVisitas()), seguro(listarPropostas()), seguro(listarClientes()),
+  ]);
+  const prop = props && props.map(resumoProposta);
+  const agora = new Date();
+  const hoje = diaISO(agora);
+
+  // ---- etapas ----
+  const laudos = rel && {
+    rascunho: rel.filter((r) => r.status === 'rascunho').length,
+    aguardando: rel.filter((r) => r.status === 'aguardando').length,
+  };
+  const visitas = vis && {
+    novas: vis.filter((v) => v.status === 'nova').length,
+    agendadas: vis.filter((v) => v.status === 'agendada').length,
+  };
+  const propostas = prop && {
+    rascunho: prop.filter((p) => p.status === 'rascunho').length,
+    enviadas: prop.filter((p) => p.status === 'enviada').length,
+    aprovadas: prop.filter((p) => p.status === 'aprovada').length,
+  };
+  const doMes = rel && rel.filter((r) => r.status === 'concluido' && noPeriodo(dataDoConcluido(r), 'mes'));
+  const financeiro = doMes && {
+    total: doMes.reduce((a, r) => a + (r.servicos || 0) + (r.produtos || 0), 0),
+    servicos: doMes.length,
+  };
+
+  // ---- próximas visitas: para onde você vai (as que já passaram da data aparecem primeiro, para marcar como feitas) ----
+  const agendadas = (vis || [])
+    .filter((v) => v.status === 'agendada' && v.agendaDia)
+    .sort((a, b) => `${a.agendaDia} ${a.agendaHora || ''}`.localeCompare(`${b.agendaDia} ${b.agendaHora || ''}`));
+  const proximas = agendadas.slice(0, 4).map((v) => ({
+    id: v.id, nome: v.nome, dia: v.agendaDia, hora: v.agendaHora || '', equipamento: v.equipamento,
+    bairro: v.bairro, endereco: [v.endereco, v.bairro, v.cidade].filter(Boolean).join(', '),
+    zap: zapDoCliente(v.whatsapp), confirmada: !!v.confirmadoEm, passou: v.agendaDia < hoje,
+  }));
+
+  // ---- o que está esperando: com você / com o cliente ----
+  const qual = (r) => (r.tipo === 'orcamento' ? 'Orçamento' : 'Laudo');
+  const adiado = (x) => !!x.adiadoAte && x.adiadoAte >= hoje;
+  // telefone do laudo: do cliente cadastrado ou da visita que originou o atendimento
+  const zapCli = new Map((clis || []).map((c) => [c.id, c.whatsapp]));
+  const zapVis = new Map((vis || []).map((v) => [v.id, v.whatsapp]));
+  const zapDoLaudo = (r) => zapDoCliente(zapCli.get(r.clienteId)) || zapDoCliente(zapVis.get(r.visitaId));
+
+  const comVoce = [
+    ...(vis || []).filter((v) => v.status === 'nova').map((v) => ({
+      chave: `v${v.id}`, grupo: 0, tipo: 'Visita nova', nome: v.nome, detalhe: [v.equipamento, v.bairro].filter(Boolean).join(' · '),
+      href: `/solicitacoes?id=${encodeURIComponent(v.id)}`, quando: v.criadoEm,
+      acao: { tipo: 'visita', id: v.id, zap: zapDoCliente(v.whatsapp) },
+    })),
+    ...(rel || []).filter((r) => r.status === 'rascunho').map((r) => ({
+      chave: `r${r.id}`, grupo: adiado(r) ? 2 : 1, tipo: `${qual(r)} em rascunho`, nome: r.cliente, detalhe: r.equip, href: `/r/${r.id}`,
+      quando: r.atualizadoEm, adiadoAte: adiado(r) ? r.adiadoAte : null, acao: { tipo: 'rascunho', fonte: 'laudo', id: r.id },
+    })),
+    ...(prop || []).filter((p) => p.status === 'rascunho').map((p) => ({
+      chave: `p${p.id}`, grupo: adiado(p) ? 2 : 1, tipo: 'Proposta em rascunho', nome: p.cliente, detalhe: p.titulo, href: `/propostas/${p.id}`,
+      quando: p.atualizadoEm, adiadoAte: adiado(p) ? p.adiadoAte : null, acao: { tipo: 'rascunho', fonte: 'proposta', id: p.id },
+    })),
+  ].sort(porUrgencia); // visitas novas primeiro (esfriam rápido), depois rascunhos; os adiados por último
+
+  const vencendo = diaISO(agora, 3);
+  const comCliente = [
+    ...(rel || []).filter((r) => r.status === 'aguardando').map((r) => ({
+      chave: `r${r.id}`, grupo: 1, tipo: `${qual(r)} aguardando autorização`, nome: r.cliente, detalhe: r.equip, href: `/r/${r.id}`,
+      quando: r.enviadoEm || r.atualizadoEm, lembradoEm: r.lembradoEm,
+      acao: { tipo: 'laudo', id: r.id, num: r.num, equip: r.equip, token: r.linkToken, zap: zapDoLaudo(r) },
+    })),
+    ...(prop || []).filter((p) => p.status === 'enviada').map((p) => ({
+      chave: `p${p.id}`, grupo: p.validaAte && p.validaAte <= vencendo ? 0 : 1, tipo: 'Proposta enviada', nome: p.cliente, detalhe: p.titulo,
+      href: `/propostas/${p.id}`, quando: p.enviadaEm || p.atualizadoEm, vence: p.validaAte, lembradoEm: p.lembradoEm,
+      acao: { tipo: 'proposta', id: p.id, num: p.num, titulo: p.titulo, vence: p.validaAte, token: p.linkToken, zap: zapDoCliente(p.clienteZap) || zapDoCliente(zapCli.get(p.clienteId)) },
+    })),
+  ].sort(porUrgencia); // propostas vencendo em até 3 dias primeiro; depois o mais antigo, que pede cobrança
+
+  // uma lista só falha inteira se nenhuma das fontes dela carregou; senão mostra o que veio e avisa o que faltou
+  const faltaVoce = [[vis, 'visitas'], [rel, 'laudos'], [prop, 'propostas']].filter(([x]) => x === null).map(([, n]) => n);
+  const faltaCliente = [[rel, 'laudos'], [prop, 'propostas']].filter(([x]) => x === null).map(([, n]) => n);
+
+  // ---- busca: um índice enxuto de tudo, para achar um cliente que ligou ----
+  const busca = [
+    ...(clis || []).map((c) => ({ chave: `c${c.id}`, tipo: 'Cliente', nome: c.nome, detalhe: c.whatsapp || '', href: `/clientes/${c.id}`, txt: [c.nome, c.whatsapp, digitos(c.whatsapp)] })),
+    ...(vis || []).map((v) => ({ chave: `v${v.id}`, tipo: `Visita · ${(STATUS_VISITA[v.status] || STATUS_VISITA.nova).rotulo}`, nome: v.nome, detalhe: [v.equipamento, v.bairro].filter(Boolean).join(' · '), href: `/solicitacoes?id=${encodeURIComponent(v.id)}`, txt: [v.nome, v.equipamento, v.marca, v.bairro, v.endereco, digitos(v.whatsapp)] })),
+    ...(rel || []).map((r) => ({ chave: `r${r.id}`, tipo: `${qual(r)} · ${rotuloStatus(r.status)}`, nome: r.cliente, detalhe: [r.equip, r.num && `nº ${r.num}`].filter(Boolean).join(' · '), href: `/r/${r.id}`, txt: [r.cliente, r.equip, r.num] })),
+    ...(prop || []).map((p) => ({ chave: `p${p.id}`, tipo: `Proposta · ${(STATUS_PROPOSTA[p.status] || STATUS_PROPOSTA.rascunho).rotulo}`, nome: p.cliente, detalhe: [p.titulo, p.num && `nº ${p.num}`].filter(Boolean).join(' · '), href: `/propostas/${p.id}`, txt: [p.cliente, p.titulo, p.num] })),
+  ].map(({ txt, ...x }) => ({ ...x, txt: normal(txt.filter(Boolean).join(' ')) }));
+
+  // clientes que aparecem nos atendimentos, para não parecer que "nenhum cadastrado" é dado quebrado
+  const atendidos = new Set([...(rel || []).map((r) => r.cliente), ...(prop || []).map((p) => p.cliente), ...(vis || []).map((v) => v.nome)]
+    .map((n) => normal(n).trim()).filter(Boolean)).size;
+
+  return (
+    <Inicio
+      geradoEm={agora.toISOString()}
+      {...cabecalho(agora)}
+      visitas={visitas}
+      laudos={laudos}
+      propostas={propostas}
+      financeiro={financeiro}
+      clientes={clis && clis.length}
+      atendidos={atendidos}
+      proximas={proximas}
+      proximasTotal={agendadas.length}
+      comVoce={comVoce.slice(0, 6)}
+      comVoceTotal={comVoce.length}
+      comVoceAdiados={comVoce.filter((x) => x.grupo === 2).length}
+      comCliente={comCliente.slice(0, 6)}
+      comClienteTotal={comCliente.length}
+      busca={busca}
+      faltaVoce={faltaVoce}
+      faltaCliente={faltaCliente}
+      falhou={[rel, vis, prop, clis].some((x) => x === null)}
+      falhas={[[rel, 'laudos e orçamentos'], [vis, 'visitas'], [prop, 'propostas'], [clis, 'clientes']].filter(([x]) => x === null).map(([, nome]) => nome)}
+    />
+  );
 }

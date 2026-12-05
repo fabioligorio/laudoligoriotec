@@ -24,6 +24,24 @@ export default function Solicitacoes({ inicial }) {
   const [ocupado, setOcupado] = useState(false);
   const [editando, setEditando] = useState(null); // null = fechado, {} = nova, visita = editar
   const [linkCopiado, setLinkCopiado] = useState('');
+  const [alvo, setAlvo] = useState('');
+
+  // vindo da página inicial: /solicitacoes?id=... mostra e destaca o pedido; ?status=nova já filtra
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const id = q.get('id');
+    const st = q.get('status');
+    if (ORDEM_VISITA.includes(st)) setFiltro(st);
+    if (id && lista.some((v) => v.id === id)) {
+      const v = lista.find((x) => x.id === id);
+      if (!(v.status === 'nova' || v.status === 'agendada')) setFiltro('todas');
+      setAlvo(id);
+      if (q.get('agendar')) setEditando(v); // botão "Agendar" da página inicial: abre direto o dia e o horário
+      requestAnimationFrame(() => document.getElementById(`vis-${id}`)?.scrollIntoView({ block: 'center' }));
+    }
+    if (q.size) window.history.replaceState(null, '', '/solicitacoes');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const linkDe = (v) => (v.token ? `${origem}/visita/${v.token}` : '');
 
@@ -153,7 +171,7 @@ export default function Solicitacoes({ inicial }) {
               const endereco = [v.endereco, v.bairro, v.cidade].filter(Boolean).join(', ');
               const st = STATUS_VISITA[v.status] || STATUS_VISITA.nova;
               return (
-                <article key={v.id} className="vis-card">
+                <article key={v.id} id={`vis-${v.id}`} className={`vis-card${alvo === v.id ? ' alvo' : ''}`}>
                   <div className="vis-card-topo">
                     <span className={`pill ${st.classe}`}>{st.rotulo}</span>
                     <small>Pedido em {quando(v.criadoEm)}</small>

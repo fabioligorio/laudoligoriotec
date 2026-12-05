@@ -49,6 +49,14 @@ export default function Lista({ inicial }) {
   const [importando, setImportando] = useState('');
   const [escolhendo, setEscolhendo] = useState(false);
 
+  // vindo da página inicial: /laudos?novo=1 abre a escolha do tipo; /laudos?status=rascunho já filtra
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    if (q.has('novo')) setEscolhendo(true);
+    if (['rascunho', 'aguardando', 'concluido'].includes(q.get('status'))) setFiltro(q.get('status'));
+    if (q.size) window.history.replaceState(null, '', '/laudos');
+  }, []);
+
   const visiveis = useMemo(() => {
     const q = busca.trim().toLowerCase();
     return itens.filter((r) =>

@@ -10,7 +10,7 @@ export async function generateMetadata({ params }) {
   params = await params;
   const r = await relatorioPorToken(params.token);
   return {
-    title: r ? `Laudo e orçamento ${numero(r)} · LigorioTec` : 'Link indisponível · LigorioTec',
+    title: { absolute: r ? `Laudo e orçamento ${numero(r)} · LigorioTec` : 'Link indisponível · LigorioTec' },
     robots: { index: false, follow: false },
   };
 }
