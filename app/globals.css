@@ -401,8 +401,11 @@ fieldset.fase-sugestao > legend::before { background: var(--danger); }
 
 
 /* ============ Início: o que espera por você + funil do atendimento ============ */
-.inicio { max-width: 1100px; margin: 0 auto; padding: 36px 16px 56px; display: flex; flex-direction: column; gap: 28px; }
-.ini-cabeca { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+.inicio { max-width: 1100px; margin: 0 auto; padding: 36px 16px 56px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 28px 20px; align-items: start; }
+/* tudo ocupa a largura; no desktop os botões sobem para o lado do título (no código vêm depois das próximas visitas, que é a ordem do celular) */
+.inicio > * { grid-column: 1 / -1; }
+.inicio > .ini-ola { grid-column: 1; grid-row: 1; }
+.inicio > .ini-acoes { grid-column: 2; grid-row: 1; align-self: end; }
 .ini-ola { max-width: 640px; }
 /* o título é o estado do dia ("2 itens precisam de você"); a saudação fica na linha de baixo */
 .ini-ola h1 { font: 700 clamp(28px, 3.8vw, 40px) var(--f-disp); letter-spacing: -.025em; line-height: 1.12; margin: 0 0 8px; text-wrap: balance; }
@@ -428,6 +431,7 @@ fieldset.fase-sugestao > legend::before { background: var(--danger); }
 .ini-busca svg { flex: none; }
 .ini-busca input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: 500 15px var(--f-ui); color: var(--fg); padding: 0; min-height: 46px; }
 .ini-busca input::placeholder { color: var(--grafite); }
+.ini-busca input:focus-visible { outline: none; } /* o anel fica no contorno da caixa */
 .ini-busca input::-webkit-search-cancel-button { cursor: pointer; }
 .ini-busca:focus-within .atalho { display: none; }
 
@@ -502,7 +506,8 @@ fieldset.fase-sugestao > legend::before { background: var(--danger); }
 }
 @media (max-width: 560px) {
   .inicio { padding: 22px 12px 40px; gap: 20px; }
-  .ini-cabeca { align-items: stretch; }
+  .inicio { grid-template-columns: minmax(0, 1fr); padding-bottom: 96px; }
+  .inicio > .ini-ola, .inicio > .ini-acoes { grid-column: 1; grid-row: auto; }
   .ini-acoes { width: 100%; }
   .ini-acoes .btn { flex: 1; min-height: 46px; }
   .atalho { display: none; }
@@ -1072,3 +1077,11 @@ body[data-imprimir="L"] .impressao .folha-O, body[data-imprimir="O"] .impressao 
 @media print { .impressao { padding: 0 !important; } }
 .ph-erro { display: block; padding: 4px; font: 400 10px var(--f-ui); line-height: 1.25; color: var(--danger); word-break: break-word; max-height: 100%; overflow: auto; }
 @media (hover: none) { .atalho { display: none; } }
+
+/* barra inferior da página inicial (celular): as cinco seções na zona do polegar */
+@media (max-width: 760px) {
+  .inicio { padding-bottom: 96px; }
+  .ini-nav { justify-content: space-between; gap: 2px; }
+  .ini-nav a { flex: 1; min-height: 44px; display: grid; place-items: center; border-radius: 10px; font: 600 12.5px var(--f-ui); color: var(--cinza-claro); text-decoration: none; }
+  .ini-nav a:hover, .ini-nav a:active { color: #fff; background: #1a211e; }
+}

@@ -67,7 +67,7 @@ export default async function Pagina() {
   const proximas = agendadas.slice(0, 4).map((v) => ({
     id: v.id, nome: v.nome, dia: v.agendaDia, hora: v.agendaHora || '', equipamento: v.equipamento,
     bairro: v.bairro, endereco: [v.endereco, v.bairro, v.cidade].filter(Boolean).join(', '),
-    zap: zapDoCliente(v.whatsapp), confirmada: !!v.confirmadoEm, passou: v.agendaDia < hoje,
+    zap: zapDoCliente(v.whatsapp), confirmada: !!v.confirmadoEm, passou: v.agendaDia < hoje, link: !!v.token,
   }));
 
   // ---- o que está esperando: com você / com o cliente ----
@@ -113,12 +113,18 @@ export default async function Pagina() {
   const faltaCliente = [[rel, 'laudos'], [prop, 'propostas']].filter(([x]) => x === null).map(([, n]) => n);
 
   // ---- busca: um índice enxuto de tudo, para achar um cliente que ligou ----
+  // txt: texto sem acento; dig: só os dígitos (telefone e número, do jeito que vierem colados)
+  const telLaudo = (r) => zapCli.get(r.clienteId) || zapVis.get(r.visitaId) || '';
+  const telProp = (p) => p.clienteZap || zapCli.get(p.clienteId) || '';
   const busca = [
-    ...(clis || []).map((c) => ({ chave: `c${c.id}`, tipo: 'Cliente', nome: c.nome, detalhe: c.whatsapp || '', href: `/clientes/${c.id}`, txt: [c.nome, c.whatsapp, digitos(c.whatsapp)] })),
-    ...(vis || []).map((v) => ({ chave: `v${v.id}`, tipo: `Visita · ${(STATUS_VISITA[v.status] || STATUS_VISITA.nova).rotulo}`, nome: v.nome, detalhe: [v.equipamento, v.bairro].filter(Boolean).join(' · '), href: `/solicitacoes?id=${encodeURIComponent(v.id)}`, txt: [v.nome, v.equipamento, v.marca, v.bairro, v.endereco, digitos(v.whatsapp)] })),
-    ...(rel || []).map((r) => ({ chave: `r${r.id}`, tipo: `${qual(r)} · ${rotuloStatus(r.status)}`, nome: r.cliente, detalhe: [r.equip, r.num && `nº ${r.num}`].filter(Boolean).join(' · '), href: `/r/${r.id}`, txt: [r.cliente, r.equip, r.num] })),
-    ...(prop || []).map((p) => ({ chave: `p${p.id}`, tipo: `Proposta · ${(STATUS_PROPOSTA[p.status] || STATUS_PROPOSTA.rascunho).rotulo}`, nome: p.cliente, detalhe: [p.titulo, p.num && `nº ${p.num}`].filter(Boolean).join(' · '), href: `/propostas/${p.id}`, txt: [p.cliente, p.titulo, p.num] })),
-  ].map(({ txt, ...x }) => ({ ...x, txt: normal(txt.filter(Boolean).join(' ')) }));
+    ...(clis || []).map((c) => ({ chave: `c${c.id}`, tipo: 'Cliente', nome: c.nome, detalhe: c.whatsapp || '', href: `/clientes/${c.id}`, zap: zapDoCliente(c.whatsapp), txt: [c.nome, c.whatsapp] })),
+    ...(vis || []).map((v) => ({ chave: `v${v.id}`, tipo: `Visita · ${(STATUS_VISITA[v.status] || STATUS_VISITA.nova).rotulo}`, nome: v.nome, detalhe: [v.equipamento, v.bairro].filter(Boolean).join(' · '), href: `/solicitacoes?id=${encodeURIComponent(v.id)}`, zap: zapDoCliente(v.whatsapp), endereco: [v.endereco, v.bairro, v.cidade].filter(Boolean).join(', '), txt: [v.nome, v.equipamento, v.marca, v.bairro, v.endereco, v.whatsapp] })),
+    ...(rel || []).map((r) => ({ chave: `r${r.id}`, tipo: `${qual(r)} · ${rotuloStatus(r.status)}`, nome: r.cliente, detalhe: [r.equip, r.num && `nº ${r.num}`].filter(Boolean).join(' · '), href: `/r/${r.id}`, zap: zapDoCliente(telLaudo(r)), txt: [r.cliente, r.equip, r.num, telLaudo(r)] })),
+    ...(prop || []).map((p) => ({ chave: `p${p.id}`, tipo: `Proposta · ${(STATUS_PROPOSTA[p.status] || STATUS_PROPOSTA.rascunho).rotulo}`, nome: p.cliente, detalhe: [p.titulo, p.num && `nº ${p.num}`].filter(Boolean).join(' · '), href: `/propostas/${p.id}`, zap: zapDoCliente(telProp(p)), txt: [p.cliente, p.titulo, p.num, telProp(p)] })),
+  ].map(({ txt, ...x }) => {
+    const junto = txt.filter(Boolean).join(' ');
+    return { ...x, txt: normal(junto), dig: txt.map(digitos).filter(Boolean).join(' ') }; // um bloco por campo: dígitos de campos diferentes não se juntam
+  });
 
   // clientes que aparecem nos atendimentos, para não parecer que "nenhum cadastrado" é dado quebrado
   const atendidos = new Set([...(rel || []).map((r) => r.cliente), ...(prop || []).map((p) => p.cliente), ...(vis || []).map((v) => v.nome)]

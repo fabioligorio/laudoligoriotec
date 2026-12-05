@@ -53,7 +53,8 @@ function prazo(validaAte, agora) {
   if (dias < 0) return { txt: `Venceu em ${ddmm(validaAte)}`, forte: true, vencida: true };
   if (dias === 0) return { txt: 'Vence hoje', forte: true };
   if (dias === 1) return { txt: 'Vence amanhã', forte: true };
-  return dias <= 7 ? { txt: `Vence em ${dias} dias`, forte: false } : null;
+  // até 3 dias é o que mais pesa: o mesmo limite que põe a proposta no topo da fila
+  return dias <= 7 ? { txt: `Vence em ${dias} dias`, forte: dias <= 3 } : null;
 }
 
 // "Hoje", "Amanhã", "Ter, 09/12"
@@ -104,12 +105,15 @@ const IconeAgenda = () => (
 const IconeMapa = () => (
   <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M8 14s4.5-4.1 4.5-7.5a4.5 4.5 0 0 0-9 0C3.5 9.9 8 14 8 14Z" /><circle cx="8" cy="6.5" r="1.6" /></svg>
 );
+const IconeFeito = () => (
+  <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m3.5 8.5 3 3 6-7" /></svg>
+);
 const IconeBusca = () => (
   <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><circle cx="7" cy="7" r="4.5" /><path d="m10.5 10.5 3 3" /></svg>
 );
 
 // Próximas visitas: para onde você vai, com mapa e conversa a um toque
-function Proximas({ itens, total, agora }) {
+function Proximas({ itens, total, agora, feita, estado }) {
   if (!itens.length) return null;
   return (
     <section className="proximas" aria-labelledby="h-proximas">
@@ -128,8 +132,13 @@ function Proximas({ itens, total, agora }) {
               </span>
             </Link>
             <div className="fila-acoes">
-              {v.endereco && (
-                <a className="fila-acao" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(v.endereco)}`} target="_blank" rel="noopener noreferrer" aria-label={`Abrir o endereço de ${v.nome} no mapa (abre fora do sistema)`}>
+              {/* a data passou: a ação que importa é fechar a visita, não ir até lá */}
+              {v.passou ? (
+                <button type="button" className="fila-acao" disabled={estado[`v${v.id}`]?.ocupado} onClick={() => feita(v)} aria-label={`Marcar como feita: visita de ${v.nome}`}>
+                  <IconeFeito />Marcar como feita
+                </button>
+              ) : v.endereco && (
+                <a className="fila-acao" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(v.endereco)}`} target="_blank" rel="noopener noreferrer" aria-label={`Mapa: endereço de ${v.nome} (abre fora do sistema)`}>
                   <IconeMapa />Mapa
                 </a>
               )}
@@ -138,6 +147,7 @@ function Proximas({ itens, total, agora }) {
                   <IconeConversa />Conversar
                 </a>
               )}
+              {estado[`v${v.id}`]?.erro && <span className="fila-erro" role="status">{estado[`v${v.id}`].erro}</span>}
             </div>
           </li>
         ))}
@@ -150,7 +160,7 @@ function Proximas({ itens, total, agora }) {
 }
 
 // Botões ao lado de um item da fila
-function Acoes({ it, origem, agora, estado, lembrar, desfazer, adiar, excluir }) {
+function Acoes({ it, origem, agora, estado, lembrar, desfazer, adiar }) {
   const a = it.acao;
   if (!a) return null;
   const nome = it.nome || 'o cliente';
@@ -173,18 +183,15 @@ function Acoes({ it, origem, agora, estado, lembrar, desfazer, adiar, excluir })
     );
   }
 
+  // rascunho: só adiar ou retomar. Excluir fica na página do próprio rascunho, longe da triagem.
   if (a.tipo === 'rascunho') {
-    const oQue = a.fonte === 'proposta' ? 'proposta' : 'rascunho';
     return (
       <div className="fila-acoes">
         {it.adiadoAte ? (
-          <button type="button" className="fila-acao leve" disabled={st.ocupado} onClick={() => adiar(it, 0)} aria-label={`Voltar a mostrar o rascunho de ${nome} como pendente`}>Retomar</button>
+          <button type="button" className="fila-acao leve" disabled={st.ocupado} onClick={() => adiar(it, 0)} aria-label={`Retomar: rascunho de ${nome}`}>Retomar</button>
         ) : (
-          <button type="button" className="fila-acao leve" disabled={st.ocupado} onClick={() => adiar(it, 7)} aria-label={`Adiar o rascunho de ${nome} por 7 dias`}>Adiar 7 dias</button>
+          <button type="button" className="fila-acao leve" disabled={st.ocupado} onClick={() => adiar(it, 7)} aria-label={`Adiar 7 dias: rascunho de ${nome}`}>Adiar 7 dias</button>
         )}
-        <button type="button" className={`fila-acao leve${st.armado ? ' perigo' : ''}`} disabled={st.ocupado} onClick={() => excluir(it)} aria-label={st.armado ? `Confirmar: excluir de vez o rascunho de ${nome}` : `Excluir o rascunho de ${nome}`}>
-          {st.armado ? 'Toque de novo para excluir' : `Excluir ${oQue}`}
-        </button>
         {aviso}
       </div>
     );
@@ -196,11 +203,11 @@ function Acoes({ it, origem, agora, estado, lembrar, desfazer, adiar, excluir })
   return (
     <div className="fila-acoes">
       <a className="fila-acao" href={href} target="_blank" rel="noopener" onClick={() => lembrar(it)}
-        aria-label={a.zap ? `Lembrar ${nome} pelo WhatsApp (abre fora do sistema)` : `Lembrar ${nome} pelo WhatsApp, escolhendo a conversa (abre fora do sistema)`}>
+        aria-label={a.zap ? `Lembrar ${nome} pelo WhatsApp (abre fora do sistema)` : `Lembrar (escolher contato): ${nome}, pelo WhatsApp (abre fora do sistema)`}>
         <IconeConversa />{a.zap ? 'Lembrar' : 'Lembrar (escolher contato)'}
       </a>
       {st.podeDesfazer && (
-        <button type="button" className="fila-acao leve" disabled={st.ocupado} onClick={() => desfazer(it)} aria-label={`Desfazer o lembrete de ${nome}: não enviei`}>Não enviei</button>
+        <button type="button" className="fila-acao leve" disabled={st.ocupado} onClick={() => desfazer(it)} aria-label={`Não enviei: desfazer o lembrete de ${nome}`}>Não enviei</button>
       )}
       {aviso}
     </div>
@@ -244,15 +251,16 @@ function Fila({ id, titulo, itens, total, vazio, agora, falta, todas, mais, lado
                       <span className="fila-nome">{it.nome || 'Sem nome'}<Chevron /></span>
                       {it.detalhe && <span className="fila-det">{it.detalhe}</span>}
                       {(parado || venc || recente || it.adiadoAte) && (
-                        <span className="fila-alertas" role="status">
+                        <span className="fila-alertas">
                           {it.adiadoAte && <span className="fila-tag">Adiado até {ddmm(it.adiadoAte)}</span>}
                           {recente && <span className="fila-tag">Lembrado {quandoLemb}</span>}
+                          {/* o prazo vem primeiro: perder a validade é a perda real; o atraso fica mais leve quando há prazo curto */}
+                          {venc && <span className={`fila-alerta${venc.forte ? ' forte' : ''}`}>{venc.txt}</span>}
                           {parado && (
-                            <span className={`fila-alerta${dias >= 21 ? ' forte' : ''}`} title={lado === 'cliente' ? 'Sem resposta do cliente há 7 dias ou mais (escurece a partir de 21)' : 'Sem mexer há 7 dias ou mais (escurece a partir de 21)'}>
-                              {lado === 'cliente' ? 'Sem resposta' : 'Sem mexer'} há {dias} dias{lemb ? `, lembrado ${quandoLemb}` : ''}
+                            <span className={`fila-alerta${dias >= 21 && !venc?.forte ? ' forte' : ''}`}>
+                              {lado === 'cliente' ? 'Sem resposta' : 'Parado'} há {dias} dias{lemb ? `, lembrado ${quandoLemb}` : ''}
                             </span>
                           )}
-                          {venc && <span className={`fila-alerta${venc.forte ? ' forte' : ''}`}>{venc.txt}</span>}
                         </span>
                       )}
                     </Link>
@@ -277,25 +285,54 @@ function Fila({ id, titulo, itens, total, vazio, agora, falta, todas, mais, lado
 }
 
 // Busca: cliente, número, equipamento ou telefone. Todas as palavras precisam aparecer.
+// Um termo só de números (telefone colado, nº do laudo) compara só os dígitos: "(41) 99999-1234" acha "41999991234".
+function casa(b, termos) {
+  return termos.every((t) => {
+    if (t.dig) return b.dig.includes(t.dig) || (t.dig.startsWith('55') && t.dig.length >= 12 && b.dig.includes(t.dig.slice(2)));
+    return b.txt.includes(t.txt);
+  });
+}
+function termosDe(q) {
+  const n = normal(q).trim();
+  // a busca inteira parece um telefone ou número: vira um termo só de dígitos
+  if (/^[\d\s().+\-/]+$/.test(n) && n.replace(/\D/g, '').length >= 3) return [{ dig: n.replace(/\D/g, '') }];
+  return n.split(/\s+/).filter(Boolean).map((p) => (/^[\d().+\-/]+$/.test(p) && /\d/.test(p) ? { dig: p.replace(/\D/g, '') } : { txt: p }));
+}
+
 function Resultados({ termo, busca }) {
-  const palavras = normal(termo).split(/\s+/).filter(Boolean);
-  const achados = busca.filter((b) => palavras.every((p) => b.txt.includes(p)));
+  const termos = termosDe(termo);
+  const achados = busca.filter((b) => casa(b, termos));
   const mostrar = achados.slice(0, 12);
   return (
     <section className="fila resultados" aria-labelledby="h-busca">
-      <h2 id="h-busca">Resultados<span className="fila-cont tem" aria-hidden="true">{cap(achados.length)}</span></h2>
+      <h2 id="h-busca">Resultados<span className={`fila-cont${achados.length ? ' tem' : ''}`} aria-hidden="true">{cap(achados.length)}</span></h2>
       <p className="sr" role="status">{achados.length ? pl(achados.length, 'resultado', 'resultados') : 'Nada encontrado'}</p>
       {mostrar.length === 0 ? (
         <p className="fila-vazio">Nada encontrado para “{termo.trim()}”. Tente o nome do cliente, o número ou o equipamento.</p>
       ) : (
         <ul>
           {mostrar.map((b) => (
-            <li key={b.chave}>
+            <li key={b.chave} className={b.zap || b.endereco ? 'com-acao' : undefined}>
               <Link href={b.href} className="fila-item">
                 <span className="fila-tipo">{b.tipo}</span>
                 <span className="fila-nome">{b.nome || 'Sem nome'}<Chevron /></span>
                 {b.detalhe && <span className="fila-det">{b.detalhe}</span>}
               </Link>
+              {/* o cliente ligou: falar com ele direto do resultado */}
+              {(b.zap || b.endereco) && (
+                <div className="fila-acoes">
+                  {b.zap && (
+                    <a className="fila-acao" href={`${b.zap}?text=${encodeURIComponent(`Olá${b.nome ? `, ${primeiroNome(b.nome)}` : ''}! Aqui é da LigorioTec.`)}`} target="_blank" rel="noopener" aria-label={`Conversar com ${b.nome || 'o cliente'} pelo WhatsApp (abre fora do sistema)`}>
+                      <IconeConversa />Conversar
+                    </a>
+                  )}
+                  {b.endereco && (
+                    <a className="fila-acao" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(b.endereco)}`} target="_blank" rel="noopener noreferrer" aria-label={`Mapa: endereço de ${b.nome || 'o cliente'} (abre fora do sistema)`}>
+                      <IconeMapa />Mapa
+                    </a>
+                  )}
+                </div>
+              )}
             </li>
           ))}
         </ul>
@@ -314,7 +351,7 @@ export default function Inicio({ geradoEm, saudacao, dia, atualizado, visitas, l
   const [mac, setMac] = useState(false);
   const [termo, setTermo] = useState('');
   const [lembrados, setLembrados] = useState({});
-  const [estado, setEstado] = useState({}); // por item: { ocupado, armado, erro }
+  const [estado, setEstado] = useState({}); // por item: { ocupado, erro }
   // começa oculto: o valor só aparece depois de ler a preferência, para não piscar na frente de um cliente
   const [oculto, setOculto] = useState(true);
 
@@ -373,28 +410,24 @@ export default function Inicio({ geradoEm, saudacao, dia, atualizado, visitas, l
     marcar(it.chave, { ocupado: true, erro: '' });
     postar('/api/lembrete', { tipo: it.acao.tipo, id: it.acao.id }, 'DELETE')
       .then((j) => setLembrados((l) => ({ ...l, [it.chave]: j.lembradoEm || null })))
-      .catch((e) => marcar(it.chave, { erro: e.message }))
+      .catch(() => marcar(it.chave, { erro: 'Não deu para desfazer o lembrete. Tente de novo.' }))
       .finally(() => marcar(it.chave, { ocupado: false }));
   }
   function adiar(it, dias) {
     marcar(it.chave, { ocupado: true, erro: '' });
     postar('/api/adiar', { tipo: it.acao.fonte, id: it.acao.id, dias })
       .then(() => router.refresh())
-      .catch((e) => marcar(it.chave, { erro: e.message }))
+      .catch(() => marcar(it.chave, { erro: dias ? 'Não deu para adiar o rascunho. Tente de novo.' : 'Não deu para retomar o rascunho. Tente de novo.' }))
       .finally(() => marcar(it.chave, { ocupado: false }));
   }
-  // excluir pede um segundo toque em até 4 segundos
-  function excluir(it) {
-    if (!estado[it.chave]?.armado) {
-      marcar(it.chave, { armado: true, erro: '' });
-      setTimeout(() => marcar(it.chave, { armado: false }), 4000);
-      return;
-    }
-    marcar(it.chave, { ocupado: true, armado: false });
-    const url = it.acao.fonte === 'proposta' ? `/api/propostas/${it.acao.id}` : `/api/relatorios/${it.acao.id}`;
-    postar(url, null, 'DELETE')
+  // visita cuja data passou: marcar como feita aqui mesmo (com link ativo, avisa que ele será desativado)
+  function feita(v) {
+    const chave = `v${v.id}`;
+    if (v.link && !window.confirm(`Marcar a visita de ${v.nome} como feita? O link do cliente será desativado.`)) return;
+    marcar(chave, { ocupado: true, erro: '' });
+    postar(`/api/solicitacoes/${v.id}`, { status: 'realizada' }, 'PUT')
       .then(() => router.refresh())
-      .catch((e) => marcar(it.chave, { erro: e.message, ocupado: false }));
+      .catch(() => marcar(chave, { erro: 'Não deu para marcar a visita como feita. Tente de novo.', ocupado: false }));
   }
 
   // o título é o estado do dia; a saudação vai para a linha de baixo. Rascunhos adiados não contam.
@@ -414,7 +447,7 @@ export default function Inicio({ geradoEm, saudacao, dia, atualizado, visitas, l
 
   const tecla = (k) => (mac ? `⌥${k}` : `Alt+${k}`);
   const soma = (...xs) => xs.reduce((a, x) => a + (x || 0), 0);
-  const acoes = { origem, lembrados, estado, lembrar, desfazer, adiar, excluir };
+  const acoes = { origem, lembrados, estado, lembrar, desfazer, adiar };
   const buscando = termo.trim().length > 0;
 
   return (
@@ -429,36 +462,14 @@ export default function Inicio({ geradoEm, saudacao, dia, atualizado, visitas, l
       </header>
 
       <main className="inicio" id="conteudo" tabIndex={-1}>
-        <div className="ini-cabeca">
-          <div className="ini-ola">
-            <h1 className={tudoFalhou ? 'erro' : undefined}>{titulo}<span className="ponto">.</span></h1>
-            {sub && <p className="ini-sub">{sub}</p>}
-            <p className="ini-meta">
-              {saudacao}.{dia && <> {dia}</>}
-              {atualizado && <> · Atualizado às {atualizado}</>}
-            </p>
-          </div>
-          <div className="ini-acoes">
-            <Link className="btn primary" href="/laudos?novo=1" aria-keyshortcuts="Alt+N">
-              Novo laudo ou orçamento<kbd className="atalho" aria-hidden="true">{tecla('N')}</kbd>
-            </Link>
-            <Link className="btn" href="/propostas?nova=1" aria-keyshortcuts="Alt+P">
-              Nova proposta<kbd className="atalho" aria-hidden="true">{tecla('P')}</kbd>
-            </Link>
-          </div>
+        <div className="ini-ola">
+          <h1 className={tudoFalhou ? 'erro' : undefined}>{titulo}<span className="ponto">.</span></h1>
+          {sub && <p className="ini-sub">{sub}</p>}
+          <p className="ini-meta">
+            {saudacao}.{dia && <> {dia}</>}
+            {atualizado && <> · Atualizado às {atualizado}</>}
+          </p>
         </div>
-
-        <search className="ini-busca" role="search">
-          <label htmlFor="busca" className="sr">Buscar cliente, número, equipamento ou telefone</label>
-          <IconeBusca />
-          <input
-            id="busca" ref={campo} type="search" value={termo} autoComplete="off" enterKeyHint="search"
-            placeholder="Buscar cliente, nº ou equipamento" aria-keyshortcuts="/"
-            onChange={(e) => setTermo(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Escape') setTermo(''); }}
-          />
-          <kbd className="atalho" aria-hidden="true">/</kbd>
-        </search>
 
         {falhou && (
           <div className="ini-aviso" role="alert">
@@ -469,32 +480,52 @@ export default function Inicio({ geradoEm, saudacao, dia, atualizado, visitas, l
           </div>
         )}
 
-        {buscando ? <Resultados termo={termo} busca={busca} /> : (
-          <>
-            <Proximas itens={proximas} total={proximasTotal} agora={agora} />
+        {/* entre um serviço e outro, a próxima visita vem antes de tudo (no desktop os botões ficam ao lado do título) */}
+        <Proximas itens={proximas} total={proximasTotal} agora={agora} feita={feita} estado={estado} />
 
-            <div className="filas">
-              <Fila
-                id="h-voce" titulo="Com você" itens={comVoce} total={comVoceTotal} agora={agora}
-                falta={faltaVoce} todas={3} lado="voce" {...acoes}
-                mais={[
-                  { total: visitas?.novas, txt: (n) => pl(n, 'visita nova', 'visitas novas'), href: '/solicitacoes?status=nova' },
-                  { total: laudos?.rascunho, txt: (n) => pl(n, 'laudo em rascunho', 'laudos em rascunho'), href: '/laudos?status=rascunho' },
-                  { total: propostas?.rascunho, txt: (n) => pl(n, 'proposta em rascunho', 'propostas em rascunho'), href: '/propostas?status=rascunho' },
-                ]}
-                vazio="Nenhuma visita nova nem rascunho parado."
-              />
-              <Fila
-                id="h-cliente" titulo="Com o cliente" itens={comCliente} total={comClienteTotal} agora={agora}
-                falta={faltaCliente} todas={2} lado="cliente" {...acoes}
-                mais={[
-                  { total: laudos?.aguardando, txt: (n) => pl(n, 'laudo aguardando', 'laudos aguardando'), href: '/laudos?status=aguardando' },
-                  { total: propostas?.enviadas, txt: (n) => pl(n, 'proposta enviada', 'propostas enviadas'), href: '/propostas?status=enviada' },
-                ]}
-                vazio="Nenhum orçamento ou proposta esperando resposta."
-              />
-            </div>
-          </>
+        <div className="ini-acoes">
+          <Link className="btn primary" href="/laudos?novo=1" aria-keyshortcuts="Alt+N">
+            Novo laudo ou orçamento<kbd className="atalho" aria-hidden="true">{tecla('N')}</kbd>
+          </Link>
+          <Link className="btn" href="/propostas?nova=1" aria-keyshortcuts="Alt+P">
+            Nova proposta<kbd className="atalho" aria-hidden="true">{tecla('P')}</kbd>
+          </Link>
+        </div>
+
+        <search className="ini-busca" role="search">
+          <label htmlFor="busca" className="sr">Buscar cliente, número, equipamento ou telefone</label>
+          <IconeBusca />
+          <input
+            id="busca" ref={campo} type="search" value={termo} autoComplete="off" enterKeyHint="search"
+            placeholder="Buscar cliente, nº ou telefone" aria-keyshortcuts="/"
+            onChange={(e) => setTermo(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Escape') setTermo(''); }}
+          />
+          <kbd className="atalho" aria-hidden="true">/</kbd>
+        </search>
+
+        {buscando ? <Resultados termo={termo} busca={busca} /> : (
+          <div className="filas">
+            <Fila
+              id="h-voce" titulo="Com você" itens={comVoce} total={comVoceTotal} agora={agora}
+              falta={faltaVoce} todas={3} lado="voce" {...acoes}
+              mais={[
+                { total: visitas?.novas, txt: (n) => pl(n, 'visita nova', 'visitas novas'), href: '/solicitacoes?status=nova' },
+                { total: laudos?.rascunho, txt: (n) => pl(n, 'laudo em rascunho', 'laudos em rascunho'), href: '/laudos?status=rascunho' },
+                { total: propostas?.rascunho, txt: (n) => pl(n, 'proposta em rascunho', 'propostas em rascunho'), href: '/propostas?status=rascunho' },
+              ]}
+              vazio="Nenhuma visita nova nem rascunho parado."
+            />
+            <Fila
+              id="h-cliente" titulo="Com o cliente" itens={comCliente} total={comClienteTotal} agora={agora}
+              falta={faltaCliente} todas={2} lado="cliente" {...acoes}
+              mais={[
+                { total: laudos?.aguardando, txt: (n) => pl(n, 'laudo aguardando', 'laudos aguardando'), href: '/laudos?status=aguardando' },
+                { total: propostas?.enviadas, txt: (n) => pl(n, 'proposta enviada', 'propostas enviadas'), href: '/propostas?status=enviada' },
+              ]}
+              vazio="Nenhum orçamento ou proposta esperando resposta."
+            />
+          </div>
         )}
 
         <nav className="ini-atalhos" aria-label="Seções do sistema">
@@ -503,11 +534,11 @@ export default function Inicio({ geradoEm, saudacao, dia, atualizado, visitas, l
             <li><Link href="/laudos">Laudos e orçamentos<Chevron /></Link><span>{!laudos ? '—' : `${soma(laudos.rascunho, laudos.aguardando)} em andamento`}</span></li>
             <li><Link href="/propostas">Propostas<Chevron /></Link><span>{!propostas ? '—' : `${soma(propostas.rascunho, propostas.enviadas)} em andamento`}</span></li>
             <li>
-              <Link href="/financeiro">Concluídos no mês<Chevron /></Link>
+              <Link href="/financeiro">Financeiro<Chevron /></Link>
               <span>
                 {!financeiro ? '—'
-                  : financeiro.servicos ? <>{financeiro.servicos} · <span className="ini-valor">{oculto ? 'R$ ••••' : `R$ ${brl(financeiro.total)}`}</span></>
-                    : 'nenhum ainda'}
+                  : financeiro.servicos ? <>{pl(financeiro.servicos, 'concluído', 'concluídos')} no mês · <span className="ini-valor">{oculto ? 'R$ ••••' : `R$ ${brl(financeiro.total)}`}</span></>
+                    : 'nenhum concluído no mês'}
               </span>
               {financeiro?.servicos > 0 && (
                 <button type="button" className="ini-olho" onClick={alternarValores}>
@@ -520,12 +551,21 @@ export default function Inicio({ geradoEm, saudacao, dia, atualizado, visitas, l
               <span>
                 {clientes == null ? '—'
                   : clientes > 0 ? `${clientes} no cadastro`
-                    : atendidos ? `${atendidos} nos atendimentos, nenhum no cadastro ainda` : 'nenhum ainda'}
+                    : atendidos ? `nenhum cadastrado ainda (${atendidos} aparecem nos atendimentos)` : 'nenhum cadastrado ainda'}
               </span>
             </li>
           </ul>
         </nav>
       </main>
+
+      {/* celular: as seções sempre à mão, na zona do polegar */}
+      <nav className="so-mobile nav-baixo ini-nav" aria-label="Seções do sistema (barra inferior)">
+        <Link href="/solicitacoes">Visitas</Link>
+        <Link href="/laudos">Laudos</Link>
+        <Link href="/propostas">Propostas</Link>
+        <Link href="/financeiro">Financeiro</Link>
+        <Link href="/clientes">Clientes</Link>
+      </nav>
     </>
   );
 }
