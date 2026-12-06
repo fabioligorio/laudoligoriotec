@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Logo } from './Marca';
+import Menu from './Menu';
 
 function mascara(v) {
   const d = v.replace(/\D/g, '').slice(0, 11);
@@ -41,15 +41,7 @@ export default function Clientes({ inicial }) {
 
   return (
     <>
-      <header className="topo">
-        <div className="topo-in">
-          <Link className="marca-link" href="/" aria-label="LigorioTec, início"><Logo escuro altura={34} /></Link>
-          <span className="titulo so-desktop">Sistema interno<b>Clientes</b></span>
-          <span className="sp" />
-          <Link className="btn ghost" href="/">← Início</Link>
-          <button className="btn primary so-desktop" type="button" onClick={() => setNovo({ nome: '', whatsapp: '', obs: '' })}>+ Novo cliente</button>
-        </div>
-      </header>
+      <Menu />
       <button className="so-mobile fab" type="button" onClick={() => setNovo({ nome: '', whatsapp: '', obs: '' })} aria-label="Novo cliente">
         <span aria-hidden="true">+</span> Novo
       </button>
@@ -80,10 +72,14 @@ export default function Clientes({ inicial }) {
         </div>
       )}
 
-      <main className="lista">
-        <div className="lista-titulo">
-          <span className="marcador">Cadastro</span>
-          <h2>Clientes e <em>link único</em></h2>
+      <main className="lista" id="conteudo" tabIndex={-1}>
+        <div className="lista-cab">
+          <div className="lista-titulo">
+            <h2>Clientes e <em>link único</em></h2>
+          </div>
+          <div className="lista-acoes so-desktop">
+            <button className="btn primary" type="button" onClick={() => setNovo({ nome: '', whatsapp: '', obs: '' })}>+ Novo cliente</button>
+          </div>
         </div>
         <p className="hint cli-expl">Cada cliente tem um link só dele, que reúne as visitas, os laudos, os orçamentos e as propostas. Mande uma vez e ele acompanha tudo por ali.</p>
 

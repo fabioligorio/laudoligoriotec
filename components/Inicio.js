@@ -3,12 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { brl } from '@/lib/format';
-import { Logo } from './Marca';
-
-async function sair() {
-  await fetch('/api/logout', { method: 'POST' });
-  window.location.href = '/login';
-}
+import Menu from './Menu';
 
 // "visitas", "visitas e propostas", "laudos, visitas e propostas"
 const lista = (xs) => (xs.length <= 1 ? xs[0] || 'parte dos dados' : `${xs.slice(0, -1).join(', ')} e ${xs[xs.length - 1]}`);
@@ -452,14 +447,7 @@ export default function Inicio({ geradoEm, saudacao, dia, atualizado, visitas, l
 
   return (
     <>
-      <a className="pular" href="#conteudo">Pular para o conteúdo</a>
-      <header className="topo">
-        <div className="topo-in">
-          <Logo escuro altura={34} />
-          <span className="sp" />
-          <button className="btn ghost ini-sair" type="button" onClick={sair}>Sair</button>
-        </div>
-      </header>
+      <Menu />
 
       <main className="inicio" id="conteudo" tabIndex={-1}>
         <div className="ini-ola">
@@ -528,7 +516,7 @@ export default function Inicio({ geradoEm, saudacao, dia, atualizado, visitas, l
           </div>
         )}
 
-        <nav className="ini-atalhos" aria-label="Seções do sistema">
+        <nav className="ini-atalhos" aria-label="Resumo das seções">
           <ul>
             <li><Link href="/solicitacoes">Visitas<Chevron /></Link><span>{!visitas ? '—' : `${soma(visitas.novas, visitas.agendadas)} em andamento`}</span></li>
             <li><Link href="/laudos">Laudos e orçamentos<Chevron /></Link><span>{!laudos ? '—' : `${soma(laudos.rascunho, laudos.aguardando)} em andamento`}</span></li>
@@ -558,14 +546,6 @@ export default function Inicio({ geradoEm, saudacao, dia, atualizado, visitas, l
         </nav>
       </main>
 
-      {/* celular: as seções sempre à mão, na zona do polegar */}
-      <nav className="so-mobile nav-baixo ini-nav" aria-label="Seções do sistema (barra inferior)">
-        <Link href="/solicitacoes">Visitas</Link>
-        <Link href="/laudos">Laudos</Link>
-        <Link href="/propostas">Propostas</Link>
-        <Link href="/financeiro">Financeiro</Link>
-        <Link href="/clientes">Clientes</Link>
-      </nav>
     </>
   );
 }

@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { brl, fdate } from '@/lib/format';
 import { STATUS, TIPOS } from '@/lib/status';
-import { Logo } from './Marca';
+import Menu from './Menu';
 
 // Janela para escolher o tipo ao criar um atendimento novo
 export function EscolherTipo({ aberto, fechar, escolher, ocupado }) {
@@ -149,43 +149,12 @@ export default function Lista({ inicial }) {
     setTimeout(() => window.location.reload(), 1500);
   }
 
-  async function sair() {
-    await fetch('/api/logout', { method: 'POST' });
-    window.location.href = '/login';
-  }
-
   const contagem = (s) => itens.filter((r) => s === 'todos' || r.status === s).length;
 
   return (
     <>
-      <header className="topo">
-        <div className="topo-in">
-          <a className="marca-link" href="/" aria-label="LigorioTec, início"><Logo escuro altura={34} /></a>
-          <span className="titulo so-desktop">Sistema interno<b>Laudos e orçamentos</b></span>
-          <span className="sp" />
-          <input id="importar" type="file" accept="application/json,.json" onChange={importar} hidden />
-          <div className="so-desktop acoes-topo">
-            <Link className="btn ghost" href="/">← Início</Link>
-            <Link className="btn" href="/modelo">Editar modelo</Link>
-            <a className="btn" href="/api/backup" download title="Baixa um arquivo com todos os relatórios">Baixar backup</a>
-            <label className="btn" htmlFor="importar" title="Envia relatórios de um arquivo de backup ou do db.json do computador">Importar backup</label>
-            <button className="btn primary" type="button" onClick={() => setEscolhendo(true)} disabled={ocupado}>+ Novo atendimento</button>
-            <button className="btn ghost" type="button" onClick={sair}>Sair</button>
-          </div>
-          {/* celular: as ações secundárias ficam num menu */}
-          <details className="so-mobile menu">
-            <summary className="btn" aria-label="Mais opções">Menu</summary>
-            <div className="menu-itens">
-              <Link href="/">Início</Link>
-              <Link href="/financeiro">Financeiro</Link>
-              <Link href="/modelo">Editar modelo</Link>
-              <a href="/api/backup" download>Baixar backup</a>
-              <label htmlFor="importar">Importar backup</label>
-              <button type="button" onClick={sair}>Sair</button>
-            </div>
-          </details>
-        </div>
-      </header>
+      <Menu />
+      <input id="importar" type="file" accept="application/json,.json" onChange={importar} hidden />
 
       <EscolherTipo aberto={escolhendo} fechar={() => setEscolhendo(false)} escolher={(tipo) => criar({ tipo })} ocupado={ocupado} />
 
@@ -194,10 +163,22 @@ export default function Lista({ inicial }) {
         <span aria-hidden="true">+</span> Novo
       </button>
 
-      <div className="lista">
-        <div className="lista-titulo">
-          <span className="marcador">Atendimentos</span>
-          <h2>Diagnósticos e <em>orçamentos</em></h2>
+      <main className="lista" id="conteudo" tabIndex={-1}>
+        <div className="lista-cab">
+          <div className="lista-titulo">
+            <h2>Diagnósticos e <em>orçamentos</em></h2>
+          </div>
+          <div className="lista-acoes">
+            <details className="lista-opcoes">
+              <summary className="btn">Modelo e backup</summary>
+              <div className="menu-itens">
+                <Link href="/modelo">Editar modelo</Link>
+                <a href="/api/backup" download>Baixar backup</a>
+                <label htmlFor="importar">Importar backup</label>
+              </div>
+            </details>
+            <button className="btn primary so-desktop" type="button" onClick={() => setEscolhendo(true)} disabled={ocupado}>+ Novo atendimento</button>
+          </div>
         </div>
         {erro && <p className="estado erro" role="alert">{erro}</p>}
         {importando && <p className="estado" role="status">{importando}</p>}
@@ -261,7 +242,7 @@ export default function Lista({ inicial }) {
             </div>
           </>
         )}
-      </div>
+      </main>
     </>
   );
 }

@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { brl, fdate } from '@/lib/format';
 import { STATUS_PROPOSTA, ORDEM_PROPOSTA } from '@/lib/propostas';
-import { Logo } from './Marca';
+import Menu from './Menu';
 
 const hojeISO = () => new Date().toISOString().slice(0, 10);
 
@@ -93,15 +93,7 @@ export default function Propostas({ inicial }) {
 
   return (
     <>
-      <header className="topo">
-        <div className="topo-in">
-          <Link className="marca-link" href="/" aria-label="LigorioTec, início"><Logo escuro altura={34} /></Link>
-          <span className="titulo so-desktop">Sistema interno<b>Propostas comerciais</b></span>
-          <span className="sp" />
-          <Link className="btn ghost" href="/">← Início</Link>
-          <button className="btn primary so-desktop" type="button" onClick={() => setEscolhendo(true)} disabled={ocupado}>+ Nova proposta</button>
-        </div>
-      </header>
+      <Menu />
 
       <input id="importar-proposta" type="file" accept="application/json,.json" onChange={importar} hidden />
       <button className="so-mobile fab" type="button" onClick={() => setEscolhendo(true)} disabled={ocupado} aria-label="Nova proposta">
@@ -134,10 +126,14 @@ export default function Propostas({ inicial }) {
         </div>
       )}
 
-      <main className="lista">
-        <div className="lista-titulo">
-          <span className="marcador">Projetos</span>
-          <h2>Propostas <em>comerciais</em></h2>
+      <main className="lista" id="conteudo" tabIndex={-1}>
+        <div className="lista-cab">
+          <div className="lista-titulo">
+            <h2>Propostas <em>comerciais</em></h2>
+          </div>
+          <div className="lista-acoes so-desktop">
+            <button className="btn primary" type="button" onClick={() => setEscolhendo(true)} disabled={ocupado}>+ Nova proposta</button>
+          </div>
         </div>
 
         {lista.length > 0 && (

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { fdate } from '@/lib/format';
 import { STATUS_VISITA, ORDEM_VISITA, zapDoCliente, textoAgenda } from '@/lib/visitas';
 import VisitaEditor from './VisitaEditor';
-import { Logo } from './Marca';
+import Menu from './Menu';
 import { EscolherTipo } from './Lista';
 
 const quando = (iso) => {
@@ -120,21 +120,13 @@ export default function Solicitacoes({ inicial }) {
 
   return (
     <>
-      <header className="topo">
-        <div className="topo-in">
-          <Link className="marca-link" href="/" aria-label="LigorioTec, início"><Logo escuro altura={34} /></Link>
-          <span className="titulo so-desktop">Sistema interno<b>Solicitações de visita</b></span>
-          <span className="sp" />
-          <Link className="btn ghost" href="/">← Início</Link>
-        </div>
-      </header>
+      <Menu />
 
       {editando && <VisitaEditor inicial={editando.id ? editando : null} fechar={() => setEditando(null)} salvo={salvo} />}
       <EscolherTipo aberto={!!criarDe} fechar={() => setCriarDe(null)} escolher={criar} ocupado={ocupado} />
 
-      <main className="lista">
+      <main className="lista" id="conteudo" tabIndex={-1}>
         <div className="lista-titulo">
-          <span className="marcador">Visitas técnicas</span>
           <h2>Solicitações de <em>visita</em></h2>
         </div>
         <button type="button" className="btn primary vis-nova" onClick={() => setEditando({})}>+ Nova solicitação</button>

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { brl, fdate } from '@/lib/format';
 import { PERIODOS, noPeriodo, dataDoConcluido } from '@/lib/periodo';
-import { Logo } from './Marca';
+import Menu from './Menu';
 
 // Financeiro: total dos atendimentos concluídos, separado em serviços e produtos
 export default function Financeiro({ inicial }) {
@@ -43,19 +43,10 @@ export default function Financeiro({ inicial }) {
 
   return (
     <>
-      <header className="topo">
-        <div className="topo-in">
-          <Link className="marca-link" href="/" aria-label="LigorioTec, início"><Logo escuro altura={34} /></Link>
-          <span className="titulo so-desktop">Sistema interno<b>Financeiro</b></span>
-          <span className="sp" />
-          <Link className="btn ghost" href="/">← Início</Link>
-          <Link className="btn so-desktop" href="/laudos">Laudos e orçamentos</Link>
-        </div>
-      </header>
+      <Menu />
 
-      <main className="lista fin">
+      <main className="lista fin" id="conteudo" tabIndex={-1}>
         <div className="lista-titulo">
-          <span className="marcador">Financeiro</span>
           <h2>Serviços <em>concluídos</em></h2>
         </div>
 

@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Logo } from './Marca';
+import Menu from './Menu';
 import { brl, fdate } from '@/lib/format';
 import { STATUS } from '@/lib/status';
 import { STATUS_VISITA } from '@/lib/visitas';
@@ -99,17 +99,11 @@ export default function ClienteDetalhe({ inicial }) {
 
   return (
     <>
-      <header className="topo">
-        <div className="topo-in">
-          <Link className="marca-link so-desktop" href="/" aria-label="LigorioTec, início"><Logo escuro altura={30} /></Link>
-          <Link className="btn ghost" href="/clientes">← Clientes</Link>
-          <span className="sp" />
-        </div>
-      </header>
+      <Menu />
 
-      <main className="lista">
+      <main className="lista" id="conteudo" tabIndex={-1}>
+        <Link className="voltar" href="/clientes">← Clientes</Link>
         <div className="lista-titulo">
-          <span className="marcador">Cliente</span>
           <h2>{c.nome}</h2>
         </div>
 
