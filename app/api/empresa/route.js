@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { tratarErros } from '@/lib/erros';
 import { gravarEmpresa } from '@/lib/store';
 import { limparEmpresa } from '@/lib/empresa';
 import { empresaAtual } from '@/lib/empresaServidor';
@@ -6,13 +7,13 @@ import { semLogin, semDono } from '@/lib/sessao';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET() {
+async function _GET() {
   const negado = await semLogin();
   if (negado) return negado;
   return NextResponse.json(await empresaAtual());
 }
 
-export async function PUT(req) {
+async function _PUT(req) {
   const negado = await semDono();
   if (negado) return negado;
   const body = await req.json().catch(() => null);
@@ -25,7 +26,11 @@ export async function PUT(req) {
   try {
     await gravarEmpresa(e);
   } catch (err) {
+    if (err?.status === 402) throw err; // conta bloqueada: resposta clara (tratarErros)
     return NextResponse.json({ erro: err.message || 'Não foi possível salvar os dados da empresa.' }, { status: 500 });
   }
   return NextResponse.json(e);
 }
+
+export const GET = tratarErros(_GET);
+export const PUT = tratarErros(_PUT);

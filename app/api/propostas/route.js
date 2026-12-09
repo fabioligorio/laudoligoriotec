@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { tratarErros } from '@/lib/erros';
 import { put } from '@vercel/blob';
 import { listarPropostas, lerProposta, gravarProposta } from '@/lib/store';
 import { novaProposta, resumoProposta, limparProposta } from '@/lib/propostas';
@@ -28,14 +29,14 @@ async function guardarImagens(p) {
   }
 }
 
-export async function GET() {
+async function _GET() {
   const negado = await semLogin();
   if (negado) return negado;
   return NextResponse.json((await listarPropostas()).map(resumoProposta));
 }
 
 // Cria: em branco, a partir do exemplo, ou duplicando outra proposta
-export async function POST(req) {
+async function _POST(req) {
   const negado = await semLogin();
   if (negado) return negado;
   const body = await req.json().catch(() => ({}));
@@ -48,6 +49,7 @@ export async function POST(req) {
     try {
       await guardarImagens(p);
     } catch (e) {
+      if (e?.status === 402) throw e; // conta bloqueada: resposta clara (tratarErros)
       console.error('importar imagens', e);
       return NextResponse.json({ erro: 'Não foi possível gravar as imagens da proposta. Tente de novo.' }, { status: 500 });
     }
@@ -77,3 +79,6 @@ export async function POST(req) {
   await gravarProposta(p);
   return NextResponse.json(p, { status: 201 });
 }
+
+export const GET = tratarErros(_GET);
+export const POST = tratarErros(_POST);

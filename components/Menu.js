@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Logo } from './Marca';
-import { usePessoa } from './Empresa';
+import { usePessoa, useEmpresa } from './Empresa';
+import { linkAtivar } from '@/lib/plano';
 
 async function sair() {
   await fetch('/api/logout', { method: 'POST' });
@@ -27,6 +28,7 @@ const SECOES = [
   { href: '/clientes', nome: 'Clientes' },
   { href: '/empresa', nome: 'Minha empresa', dono: true },
   { href: '/equipe', nome: 'Equipe', dono: true },
+  { href: '/painel', nome: 'Contas', painel: true },
   { href: '/conta', nome: 'Minha conta', so: 'celular' },
 ];
 
@@ -39,7 +41,8 @@ export default function Menu() {
   const caminho = usePathname() || '/';
   const pessoa = usePessoa();
   const dono = !pessoa || pessoa.papel === 'dono';
-  const SECOES_VISIVEIS = SECOES.filter((s) => dono || !s.dono);
+  const SECOES_VISIVEIS = SECOES.filter((s) => (dono || !s.dono) && (!s.painel || pessoa?.painel));
+  const empresa = useEmpresa();
   const [mais, setMais] = useState(false);
   const painel = useRef(null);
   const botao = useRef(null);
@@ -85,6 +88,8 @@ export default function Menu() {
         </div>
       </header>
 
+      <AvisoPlano plano={pessoa?.plano} dono={dono} empresa={empresa.nome} />
+
       <nav className="so-mobile menu-baixo no-print" aria-label="Seções do sistema">
         {mais && (
           <div className="menu-mais" id="menu-mais" ref={painel}>
@@ -109,5 +114,32 @@ export default function Menu() {
         </button>
       </nav>
     </>
+  );
+}
+
+// Aviso do período: dias de teste que faltam, ou o sistema só para consulta quando vencer
+function AvisoPlano({ plano, dono, empresa }) {
+  if (!plano) return null;
+  const { situacao, dias } = plano;
+  let texto = '';
+  if (situacao === 'teste') texto = dias <= 1 ? 'Último dia do teste grátis.' : `Teste grátis: faltam ${dias} dias.`;
+  else if (situacao === 'ativa' && dias != null && dias <= 5) texto = dias <= 1 ? 'A assinatura vence hoje.' : `A assinatura vence em ${dias} dias.`;
+  else if (situacao === 'vencida') texto = 'O período terminou. O sistema está só para consulta: dá para ver tudo, mas não criar nem alterar.';
+  else if (situacao === 'suspensa') texto = 'Conta suspensa. O sistema está só para consulta.';
+  if (!texto) return null;
+  const parado = situacao === 'vencida' || situacao === 'suspensa';
+  return (
+    <div className={'aviso-plano no-print' + (parado ? ' parado' : '')} role={parado ? 'alert' : 'status'}>
+      <div className="aviso-plano-in">
+        <span>{texto}</span>
+        {dono ? (
+          <a href={linkAtivar(empresa)} target="_blank" rel="noopener noreferrer">
+            {situacao === 'suspensa' ? 'Falar com o suporte' : 'Ativar assinatura'}
+          </a>
+        ) : (
+          parado && <span className="aviso-plano-dica">Fale com o dono da conta.</span>
+        )}
+      </div>
+    </div>
   );
 }

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { tratarErros } from '@/lib/erros';
 import { lerRelatorio, gravarRelatorio, lerProposta, gravarProposta } from '@/lib/store';
 import { semLogin } from '@/lib/sessao';
 
@@ -19,7 +20,7 @@ function daquiA(dias) {
 // Adia um rascunho parado: ele sai do alerta "Parado" da página inicial até a data.
 // Não muda o rascunho em si nem o "atualizado em". dias: 0 cancela o adiamento.
 // body: { tipo: 'laudo' | 'proposta', id, dias }
-export async function POST(req) {
+async function _POST(req) {
   const negado = await semLogin();
   if (negado) return negado;
   const { tipo, id, dias } = (await req.json().catch(() => ({}))) || {};
@@ -35,7 +36,10 @@ export async function POST(req) {
   try {
     await f.gravar({ ...item, adiadoAte });
   } catch (e) {
+    if (e?.status === 402) throw e; // conta bloqueada: resposta clara (tratarErros)
     return NextResponse.json({ erro: e.message || 'Falha ao salvar.' }, { status: 500 });
   }
   return NextResponse.json({ ok: true, adiadoAte });
 }
+
+export const POST = tratarErros(_POST);

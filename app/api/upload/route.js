@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { tratarErros } from '@/lib/erros';
 import { put } from '@vercel/blob';
 import { ehFoto } from '@/lib/seguranca';
 import { semLogin } from '@/lib/sessao';
@@ -6,7 +7,7 @@ import { semLogin } from '@/lib/sessao';
 export const runtime = 'nodejs';
 
 // Recebe uma foto já comprimida pelo navegador e devolve o endereço dela.
-export async function POST(req) {
+async function _POST(req) {
   const negado = await semLogin();
   if (negado) return negado;
   const fd = await req.formData().catch(() => null);
@@ -47,7 +48,10 @@ export async function POST(req) {
     });
     return NextResponse.json({ url: blob.url });
   } catch (e) {
+    if (e?.status === 402) throw e; // conta bloqueada: resposta clara (tratarErros)
     console.error('upload', e);
     return NextResponse.json({ erro: 'Não foi possível gravar a foto. Tente de novo.' }, { status: 500 });
   }
 }
+
+export const POST = tratarErros(_POST);

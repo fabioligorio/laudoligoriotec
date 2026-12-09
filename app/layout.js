@@ -1,6 +1,9 @@
 import './globals.css';
 import { EmpresaProvider, PessoaProvider } from '@/components/Empresa';
 import { sessaoAtual } from '@/lib/sessao';
+import { lerConta } from '@/lib/store';
+import { estadoConta } from '@/lib/plano';
+import { LEGADO } from '@/lib/auth';
 import { empresaAtual } from '@/lib/empresaServidor';
 
 export const metadata = {
@@ -12,7 +15,9 @@ export const viewport = { width: 'device-width', initialScale: 1, viewportFit: '
 
 export default async function RootLayout({ children }) {
   const [empresa, s] = await Promise.all([empresaAtual(), sessaoAtual().catch(() => null)]);
-  const pessoa = s ? { nome: s.nome, papel: s.papel, admin: !!s.admin } : null;
+  // situação da conta (teste, ativa, vencida): aparece no aviso do topo das telas internas
+  const plano = s && s.conta !== LEGADO ? estadoConta(await lerConta(s.conta).catch(() => null)) : null;
+  const pessoa = s ? { nome: s.nome, papel: s.papel, admin: !!s.admin, plano, painel: s.conta === LEGADO && s.papel === 'dono' } : null;
   return (
     <html lang="pt-BR">
       <head>

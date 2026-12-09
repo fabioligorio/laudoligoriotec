@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { tratarErros } from '@/lib/erros';
 import { lerRelatorio, gravarRelatorio, lerProposta, gravarProposta } from '@/lib/store';
 import { semLogin } from '@/lib/sessao';
 
@@ -28,27 +29,32 @@ async function carregar(req) {
 // Registra que o cliente foi lembrado pelo WhatsApp (botão da página inicial).
 // Grava só a data do lembrete (e a anterior, para poder desfazer): não muda a situação nem o "atualizado em".
 // body: { tipo: 'laudo' | 'proposta', id }
-export async function POST(req) {
+async function _POST(req) {
   const { erro, f, item } = await carregar(req);
   if (erro) return erro;
   const agora = new Date().toISOString();
   try {
     await f.gravar({ ...item, lembradoEm: agora, lembradoAnterior: item.lembradoEm || null });
   } catch (e) {
+    if (e?.status === 402) throw e; // conta bloqueada: resposta clara (tratarErros)
     return NextResponse.json({ erro: e.message || 'Falha ao salvar.' }, { status: 500 });
   }
   return NextResponse.json({ ok: true, lembradoEm: agora });
 }
 
 // Desfaz o último lembrete (você abriu o WhatsApp mas não enviou): volta a data anterior
-export async function DELETE(req) {
+async function _DELETE(req) {
   const { erro, f, item } = await carregar(req);
   if (erro) return erro;
   const anterior = item.lembradoAnterior || null;
   try {
     await f.gravar({ ...item, lembradoEm: anterior, lembradoAnterior: null });
   } catch (e) {
+    if (e?.status === 402) throw e; // conta bloqueada: resposta clara (tratarErros)
     return NextResponse.json({ erro: e.message || 'Falha ao salvar.' }, { status: 500 });
   }
   return NextResponse.json({ ok: true, lembradoEm: anterior });
 }
+
+export const POST = tratarErros(_POST);
+export const DELETE = tratarErros(_DELETE);

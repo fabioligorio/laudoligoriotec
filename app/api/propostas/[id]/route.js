@@ -1,11 +1,12 @@
 import { NextResponse } from 'next/server';
+import { tratarErros } from '@/lib/erros';
 import { lerProposta, gravarProposta, excluirProposta, apagarLinkProposta } from '@/lib/store';
 import { limparProposta, STATUS_PROPOSTA } from '@/lib/propostas';
 import { semLogin } from '@/lib/sessao';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET(_req, { params }) {
+async function _GET(_req, { params }) {
   params = await params;
   const negado = await semLogin();
   if (negado) return negado;
@@ -15,7 +16,7 @@ export async function GET(_req, { params }) {
 }
 
 // body: { proposta?: {...}, status?, reabrir?: true }
-export async function PUT(req, { params }) {
+async function _PUT(req, { params }) {
   params = await params;
   const negado = await semLogin();
   if (negado) return negado;
@@ -46,7 +47,7 @@ export async function PUT(req, { params }) {
   return NextResponse.json(novo);
 }
 
-export async function DELETE(_req, { params }) {
+async function _DELETE(_req, { params }) {
   params = await params;
   const negado = await semLogin();
   if (negado) return negado;
@@ -57,3 +58,7 @@ export async function DELETE(_req, { params }) {
   await excluirProposta(p.id);
   return NextResponse.json({ ok: true });
 }
+
+export const GET = tratarErros(_GET);
+export const PUT = tratarErros(_PUT);
+export const DELETE = tratarErros(_DELETE);

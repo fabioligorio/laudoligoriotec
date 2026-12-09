@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { tratarErros } from '@/lib/erros';
 import { lerRelatorio, gravarRelatorio, gravarLink, apagarLink } from '@/lib/store';
 import { semLogin } from '@/lib/sessao';
 
@@ -10,7 +11,7 @@ const novoToken = () =>
 // body: { acao: 'gerar' | 'novo' | 'desativar' | 'ativar' }
 //  gerar: cria o link (ou reativa o atual)
 //  novo: troca o código (o link antigo para de funcionar)
-export async function POST(req, { params }) {
+async function _POST(req, { params }) {
   params = await params;
   const negado = await semLogin();
   if (negado) return negado;
@@ -37,6 +38,9 @@ export async function POST(req, { params }) {
     await gravarRelatorio({ ...r, compartilhar: comp });
     return NextResponse.json({ compartilhar: comp });
   } catch (e) {
+    if (e?.status === 402) throw e; // conta bloqueada: resposta clara (tratarErros)
     return NextResponse.json({ erro: e.message || 'Não foi possível gerar o link.' }, { status: 500 });
   }
 }
+
+export const POST = tratarErros(_POST);

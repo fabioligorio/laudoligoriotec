@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server';
-import { lerRelatorio, gravarRelatorio, excluirRelatorio } from '@/lib/store';
+import { tratarErros } from '@/lib/erros';
+import { lerRelatorio, gravarRelatorio, excluirRelatorio, usuariosDaConta } from '@/lib/store';
 import { STATUS } from '@/lib/status';
 import { limparRelatorio } from '@/lib/seguranca';
-import { semLogin } from '@/lib/sessao';
+import { semLogin, sessaoAtual } from '@/lib/sessao';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,7 +18,7 @@ const EDITAVEIS = [
   'videos', 'msgCliente', 'notaFiscal',
 ];
 
-export async function GET(_req, { params }) {
+async function _GET(_req, { params }) {
   params = await params;
   const negado = await semLogin();
   if (negado) return negado;
@@ -31,7 +32,7 @@ export async function GET(_req, { params }) {
 // - Sem status: só salva os campos.
 // - Com status: salva os campos e muda a situação.
 // - Concluído fica travado; para editar, envie status 'rascunho' ou 'aguardando' (reabrir).
-export async function PUT(req, { params }) {
+async function _PUT(req, { params }) {
   params = await params;
   const negado = await semLogin();
   if (negado) return negado;
@@ -61,6 +62,16 @@ export async function PUT(req, { params }) {
     Object.assign(r, limparRelatorio(relatorio, EDITAVEIS));
   }
 
+  // quem atende a ordem: só o dono muda, e só para alguém ativo da própria conta
+  if (typeof corpo?.atendeId === 'string' && corpo.atendeId !== (atual.atendeId || '')) {
+    const s = await sessaoAtual();
+    if (s.papel !== 'dono') return NextResponse.json({ erro: 'Só o dono escolhe quem atende a ordem.' }, { status: 403 });
+    const pessoas = await usuariosDaConta(s.conta);
+    const ok = corpo.atendeId === '' || (s.admin && corpo.atendeId === 'admin') || pessoas.some((p) => p.id === corpo.atendeId && p.ativo !== false);
+    if (!ok) return NextResponse.json({ erro: 'Pessoa não encontrada na equipe.' }, { status: 400 });
+    r.atendeId = corpo.atendeId;
+  }
+
   if (status) {
     if (status !== 'rascunho' && !String(r.cliente || '').trim()) {
       return NextResponse.json(
@@ -76,12 +87,13 @@ export async function PUT(req, { params }) {
   try {
     await gravarRelatorio(r);
   } catch (e) {
+    if (e?.status === 402) throw e; // conta bloqueada: resposta clara (tratarErros)
     return NextResponse.json({ erro: e.message || 'Falha ao salvar.' }, { status: 500 });
   }
   return NextResponse.json(r);
 }
 
-export async function DELETE(_req, { params }) {
+async function _DELETE(_req, { params }) {
   params = await params;
   const negado = await semLogin();
   if (negado) return negado;
@@ -94,3 +106,7 @@ export async function DELETE(_req, { params }) {
   await excluirRelatorio(params.id);
   return NextResponse.json({ ok: true });
 }
+
+export const GET = tratarErros(_GET);
+export const PUT = tratarErros(_PUT);
+export const DELETE = tratarErros(_DELETE);

@@ -29,7 +29,8 @@ async function api(url, opts) {
 const hora = (iso) =>
   iso ? new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
 
-export default function Editor({ inicial }) {
+// equipe: só para o dono (lista de quem pode atender a ordem); o técnico não escolhe
+export default function Editor({ inicial, equipe = null }) {
   const router = useRouter();
   const [r, setR] = useState(inicial);
   const [aba, setAba] = useState('t1');
@@ -79,7 +80,7 @@ export default function Editor({ inicial }) {
     try {
       const j = await api(`/api/relatorios/${r.id}`, {
         method: 'PUT',
-        body: JSON.stringify({ status, relatorio: rAtual.current }),
+        body: JSON.stringify({ status, relatorio: rAtual.current, atendeId: typeof rAtual.current.atendeId === 'string' ? rAtual.current.atendeId : undefined }),
       });
       if (!status) {
         setR((p) => ({ ...p, atualizadoEm: j.atualizadoEm }));
@@ -286,7 +287,24 @@ export default function Editor({ inicial }) {
                 </fieldset>
                 <fieldset>
                   <legend>Responsável</legend>
-                  <Texto id="tecnico" rotulo="Técnico responsável" valor={r.tecnico} onChange={(v) => set('tecnico', v)} />
+                  {equipe && (
+                    <label htmlFor="atende">
+                      <span>Quem atende <small>o técnico só vê as ordens que atende</small></span>
+                      <select
+                        id="atende" value={r.atendeId || ''}
+                        onChange={(ev) => {
+                          const p = equipe.find((x) => x.id === ev.target.value);
+                          set('atendeId', ev.target.value);
+                          // o nome na folha acompanha, se for um técnico da equipe
+                          if (p && !p.voce) set('tecnico', p.nome);
+                        }}
+                      >
+                        <option value="">Só o dono (ninguém da equipe)</option>
+                        {equipe.map((p) => <option key={p.id} value={p.id}>{p.nome}{p.papel === 'dono' ? ' (dono)' : ''}</option>)}
+                      </select>
+                    </label>
+                  )}
+                  <Texto id="tecnico" rotulo="Técnico responsável" dica="nome que sai na folha" valor={r.tecnico} onChange={(v) => set('tecnico', v)} />
                   <p className="hint">Logo, WhatsApp, site e CNPJ da folha vêm de <a href="/empresa">Minha empresa</a>.</p>
                 </fieldset>
               </div>

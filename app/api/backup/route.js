@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { tratarErros } from '@/lib/erros';
 import { put } from '@vercel/blob';
 import { todosRelatorios, lerRelatorio, gravarRelatorio, lerModelo, gravarModelo } from '@/lib/store';
 import { hojeISO } from '@/lib/defaults';
@@ -22,7 +23,7 @@ export const runtime = 'nodejs';
 export const maxDuration = 60;
 
 // GET: baixa um arquivo com todos os relatórios e o modelo
-export async function GET() {
+async function _GET() {
   const negado = await semDono();
   if (negado) return negado;
   const dados = {
@@ -71,7 +72,7 @@ async function converterFotos(r) {
 // POST: importa UM item por vez (o navegador manda um relatório de cada vez,
 // para não passar do limite de tamanho de envio da Vercel).
 // body: { relatorio } ou { modelo, substituirModelo }
-export async function POST(req) {
+async function _POST(req) {
   const negado = await semDono();
   if (negado) return negado;
   const body = await req.json().catch(() => null);
@@ -106,6 +107,10 @@ export async function POST(req) {
     await gravarRelatorio(await converterFotos(limpo));
     return NextResponse.json({ resultado: existente ? 'atualizado' : 'importado' });
   } catch (e) {
+    if (e?.status === 402) throw e; // conta bloqueada: resposta clara (tratarErros)
     return NextResponse.json({ erro: e.message || 'Falha ao importar.' }, { status: 500 });
   }
 }
+
+export const GET = tratarErros(_GET);
+export const POST = tratarErros(_POST);

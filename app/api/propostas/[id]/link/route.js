@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { tratarErros } from '@/lib/erros';
 import { lerProposta, gravarProposta, gravarLinkProposta, apagarLinkProposta } from '@/lib/store';
 import { semLogin } from '@/lib/sessao';
 
@@ -8,7 +9,7 @@ const novoToken = () =>
   [...crypto.getRandomValues(new Uint8Array(18))].map((b) => b.toString(16).padStart(2, '0')).join('');
 
 // body: { acao: 'gerar' | 'novo' | 'desativar' | 'ativar' }
-export async function POST(req, { params }) {
+async function _POST(req, { params }) {
   params = await params;
   const negado = await semLogin();
   if (negado) return negado;
@@ -36,3 +37,5 @@ export async function POST(req, { params }) {
   await gravarProposta(novo);
   return NextResponse.json(novo);
 }
+
+export const POST = tratarErros(_POST);

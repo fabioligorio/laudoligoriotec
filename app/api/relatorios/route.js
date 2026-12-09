@@ -1,23 +1,26 @@
 import { NextResponse } from 'next/server';
+import { tratarErros } from '@/lib/erros';
 import { listarRelatorios, lerRelatorio, gravarRelatorio, lerModelo, lerVisita, gravarVisita } from '@/lib/store';
 import { novoRelatorio, relatorioExemplo, hojeISO } from '@/lib/defaults';
-import { semLogin } from '@/lib/sessao';
+import { semLogin, sessaoAtual } from '@/lib/sessao';
 import { empresaAtual } from '@/lib/empresaServidor';
 import { SERVICO_GERAL } from '@/lib/visitas';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET() {
+async function _GET() {
   const negado = await semLogin();
   if (negado) return negado;
   return NextResponse.json(await listarRelatorios());
 }
 
 // Cria um relatório: em branco (a partir do modelo), duplicado de outro, ou o exemplo.
-export async function POST(req) {
+async function _POST(req) {
   const negado = await semLogin();
   if (negado) return negado;
   const body = await req.json().catch(() => ({}));
+  // quem cria a ordem é quem atende (o dono pode passar para outra pessoa depois)
+  const { usuario } = await sessaoAtual();
   try {
     let r;
     if (body.exemplo) {
@@ -55,6 +58,7 @@ export async function POST(req) {
           r.local = [v.endereco, v.bairro, v.cidade].filter(Boolean).join(', ');
           r.recl = v.problema || '';
           r.visitaId = v.id;
+          r.atendeId = usuario;
           if (v.clienteId) r.clienteId = v.clienteId;
           await gravarRelatorio(r);
           await gravarVisita({ ...v, relatorioId: r.id, status: v.status === 'nova' ? 'agendada' : v.status, atualizadoEm: new Date().toISOString() });
@@ -62,9 +66,14 @@ export async function POST(req) {
         }
       }
     }
+    r.atendeId = usuario;
     await gravarRelatorio(r);
     return NextResponse.json(r, { status: 201 });
   } catch (e) {
+    if (e?.status === 402) throw e; // conta bloqueada: resposta clara (tratarErros)
     return NextResponse.json({ erro: e.message || 'Não foi possível criar o relatório.' }, { status: 500 });
   }
 }
+
+export const GET = tratarErros(_GET);
+export const POST = tratarErros(_POST);

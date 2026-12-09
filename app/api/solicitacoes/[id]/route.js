@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { tratarErros } from '@/lib/erros';
 import { lerVisita, gravarVisita, excluirVisita, gravarLinkVisita, apagarLinkVisita } from '@/lib/store';
 import { STATUS_VISITA, validarVisita, novoTokenVisita } from '@/lib/visitas';
 import { semLogin } from '@/lib/sessao';
@@ -6,7 +7,7 @@ import { semLogin } from '@/lib/sessao';
 export const dynamic = 'force-dynamic';
 
 // body: { status?, obs?, dados?: {...campos do formulário}, gerarLink?: true }
-export async function PUT(req, { params }) {
+async function _PUT(req, { params }) {
   params = await params;
   const negado = await semLogin();
   if (negado) return negado;
@@ -41,7 +42,7 @@ export async function PUT(req, { params }) {
   return NextResponse.json(novo);
 }
 
-export async function DELETE(_req, { params }) {
+async function _DELETE(_req, { params }) {
   params = await params;
   const negado = await semLogin();
   if (negado) return negado;
@@ -51,3 +52,6 @@ export async function DELETE(_req, { params }) {
   await excluirVisita(params.id);
   return NextResponse.json({ ok: true });
 }
+
+export const PUT = tratarErros(_PUT);
+export const DELETE = tratarErros(_DELETE);

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { tratarErros } from '@/lib/erros';
 import { lerCliente, gravarCliente, excluirCliente, gravarLinkCliente, apagarLinkCliente } from '@/lib/store';
 import { validarCliente, novoTokenCliente, TIPOS_ITEM } from '@/lib/clientes';
 import { itensDoCliente, vincular, soltarTodos } from '@/lib/portal';
@@ -8,7 +9,7 @@ export const dynamic = 'force-dynamic';
 
 const valido = (x) => x && TIPOS_ITEM.includes(x.tipo) && /^[\w-]{8,64}$/.test(String(x.id || ''));
 
-export async function GET(_req, { params }) {
+async function _GET(_req, { params }) {
   params = await params;
   const negado = await semLogin();
   if (negado) return negado;
@@ -18,7 +19,7 @@ export async function GET(_req, { params }) {
 }
 
 // body: { dados? } | { vincular: {tipo,id} } | { desvincular: {tipo,id} } | { link: 'novo'|'desativar'|'ativar' }
-export async function PUT(req, { params }) {
+async function _PUT(req, { params }) {
   params = await params;
   const negado = await semLogin();
   if (negado) return negado;
@@ -55,7 +56,7 @@ export async function PUT(req, { params }) {
 }
 
 // Exclui só o cadastro: os laudos, visitas e propostas continuam no sistema, soltos
-export async function DELETE(_req, { params }) {
+async function _DELETE(_req, { params }) {
   params = await params;
   const negado = await semLogin();
   if (negado) return negado;
@@ -66,3 +67,7 @@ export async function DELETE(_req, { params }) {
   await excluirCliente(c.id);
   return NextResponse.json({ ok: true });
 }
+
+export const GET = tratarErros(_GET);
+export const PUT = tratarErros(_PUT);
+export const DELETE = tratarErros(_DELETE);
