@@ -504,6 +504,7 @@ export default function Inicio({ geradoEm, saudacao, dia, atualizado, visitas, l
               falta={faltaVoce} todas={3} lado="voce" {...acoes}
               mais={[
                 { total: visitas?.novas, txt: (n) => pl(n, 'visita nova', 'visitas novas'), href: '/solicitacoes?status=nova' },
+                { total: laudos?.aprovados, txt: (n) => pl(n, 'orçamento aprovado', 'orçamentos aprovados'), href: '/laudos?status=aprovado' },
                 { total: laudos?.rascunho, txt: (n) => pl(n, 'laudo em rascunho', 'laudos em rascunho'), href: '/laudos?status=rascunho' },
                 { total: propostas?.rascunho, txt: (n) => pl(n, 'proposta em rascunho', 'propostas em rascunho'), href: '/propostas?status=rascunho' },
               ]}
@@ -524,7 +525,7 @@ export default function Inicio({ geradoEm, saudacao, dia, atualizado, visitas, l
         <nav className="ini-atalhos" aria-label="Resumo das seções">
           <ul>
             <li><Link href="/solicitacoes">Visitas<Chevron /></Link><span>{!visitas ? '—' : `${soma(visitas.novas, visitas.agendadas)} em andamento`}</span></li>
-            <li><Link href="/laudos">Ordens de serviço<Chevron /></Link><span>{!laudos ? '—' : `${soma(laudos.rascunho, laudos.aguardando)} em andamento`}</span></li>
+            <li><Link href="/laudos">Ordens de serviço<Chevron /></Link><span>{!laudos ? '—' : `${soma(laudos.rascunho, laudos.aguardando, laudos.aprovados)} em andamento`}</span></li>
             <li><Link href="/propostas">Propostas<Chevron /></Link><span>{!propostas ? '—' : `${soma(propostas.rascunho, propostas.enviadas)} em andamento`}</span></li>
             <li>
               <Link href="/financeiro">Financeiro<Chevron /></Link>

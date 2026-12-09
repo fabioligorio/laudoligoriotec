@@ -8,6 +8,7 @@ import { STATUS_PROPOSTA } from '@/lib/propostas';
 const SIT_REL = {
   rascunho: { rotulo: 'Em andamento', classe: 'rascunho' },
   aguardando: { rotulo: 'Aguardando sua aprovação', classe: 'aguardando' },
+  aprovado: { rotulo: 'Orçamento aprovado', classe: 'aprovado' },
   concluido: { rotulo: 'Serviço concluído', classe: 'concluido' },
 };
 

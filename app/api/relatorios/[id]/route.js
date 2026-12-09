@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server';
 import { tratarErros } from '@/lib/erros';
 import { lerRelatorio, gravarRelatorio, excluirRelatorio, usuariosDaConta } from '@/lib/store';
 import { STATUS } from '@/lib/status';
-import { limparRelatorio } from '@/lib/seguranca';
+import { limparRelatorio, assinaturaLimpa } from '@/lib/seguranca';
+import { limparPagamento, hojeBR } from '@/lib/pagamento';
 import { semLogin, sessaoAtual } from '@/lib/sessao';
 
 export const dynamic = 'force-dynamic';
@@ -62,6 +63,35 @@ async function _PUT(req, { params }) {
     Object.assign(r, limparRelatorio(relatorio, EDITAVEIS));
   }
 
+  // assinatura do cliente colhida na tela do técnico (vale também com a ordem concluída)
+  if (corpo && 'assinatura' in corpo) {
+    if (corpo.assinatura === null) {
+      r.assinatura = null;
+    } else {
+      const a = assinaturaLimpa(corpo.assinatura?.img, corpo.assinatura?.nome);
+      if (!a) return NextResponse.json({ erro: 'Assinatura inválida. Tente assinar de novo.' }, { status: 400 });
+      if (a.nome.length < 3) return NextResponse.json({ erro: 'Digite o nome de quem assinou.' }, { status: 400 });
+      const s = await sessaoAtual();
+      r.assinatura = { ...a, em: agora, onde: 'sistema', colhidaPor: s.nome || '' };
+    }
+  }
+
+  // recebimento: marcar como pago (data e forma) ou voltar a pendente (null)
+  if (corpo && 'pagamento' in corpo) {
+    if (corpo.pagamento === null) {
+      r.pagamento = null;
+    } else {
+      const st = status || atual.status;
+      if (st !== 'concluido' && st !== 'aprovado') {
+        return NextResponse.json({ erro: 'Marque como recebido depois que o cliente aprovar ou o serviço for concluído.' }, { status: 409 });
+      }
+      const p = limparPagamento(corpo.pagamento, hojeBR());
+      if (p.erro) return NextResponse.json({ erro: p.erro }, { status: 400 });
+      const s = await sessaoAtual();
+      r.pagamento = { ...p.pagamento, registradoEm: agora, por: s.nome || '' };
+    }
+  }
+
   // quem atende a ordem: só o dono muda, e só para alguém ativo da própria conta
   if (typeof corpo?.atendeId === 'string' && corpo.atendeId !== (atual.atendeId || '')) {
     const s = await sessaoAtual();
@@ -82,6 +112,13 @@ async function _PUT(req, { params }) {
     r.status = status;
     r.concluidoEm = status === 'concluido' ? agora : null;
     if (status === 'aguardando' && atual.status !== 'aguardando') r.enviadoEm = agora;
+    // aprovado marcado aqui (o cliente avisou por telefone ou WhatsApp): registra quem marcou
+    if (status === 'aprovado' && !atual.aprovacao) {
+      const s = await sessaoAtual();
+      r.aprovacao = { nome: String(r.cliente || '').trim(), em: agora, pelo: 'sistema', marcadoPor: s.nome || '' };
+    }
+    // voltou para antes da aprovação: o cliente pode aprovar de novo pelo link
+    if (status === 'rascunho' || status === 'aguardando') r.aprovacao = null;
   }
 
   try {

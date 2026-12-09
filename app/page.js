@@ -44,6 +44,7 @@ export default async function Pagina() {
   const laudos = rel && {
     rascunho: rel.filter((r) => r.status === 'rascunho').length,
     aguardando: rel.filter((r) => r.status === 'aguardando').length,
+    aprovados: rel.filter((r) => r.status === 'aprovado').length,
   };
   const visitas = vis && {
     novas: vis.filter((v) => v.status === 'nova').length,
@@ -83,6 +84,11 @@ export default async function Pagina() {
       chave: `v${v.id}`, grupo: 0, tipo: 'Visita nova', nome: v.nome, detalhe: [v.equipamento, v.bairro].filter(Boolean).join(' · '),
       href: `/solicitacoes?id=${encodeURIComponent(v.id)}`, quando: v.criadoEm,
       acao: { tipo: 'visita', id: v.id, zap: zapDoCliente(v.whatsapp) },
+    })),
+    // o cliente aprovou: agora é fazer o serviço (vai para o topo)
+    ...(rel || []).filter((r) => r.status === 'aprovado').map((r) => ({
+      chave: `r${r.id}`, grupo: 0, tipo: `${qual(r)} aprovado pelo cliente`, nome: r.cliente, detalhe: r.equip, href: `/r/${r.id}`,
+      quando: r.aprovacao?.em || r.atualizadoEm,
     })),
     ...(rel || []).filter((r) => r.status === 'rascunho').map((r) => ({
       chave: `r${r.id}`, grupo: adiado(r) ? 2 : 1, tipo: `${qual(r)} em rascunho`, nome: r.cliente, detalhe: r.equip, href: `/r/${r.id}`,

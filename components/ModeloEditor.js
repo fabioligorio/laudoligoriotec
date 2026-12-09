@@ -4,11 +4,43 @@ import Link from 'next/link';
 import { Texto, Area, Linhas } from './Campos';
 import { OPCOES_DESENHO } from './Icones';
 import { Logo } from './Marca';
+import { RAMOS, ORDEM_RAMOS, modeloDoRamo, catalogoDoRamo, CAMPOS_DO_RAMO } from '@/lib/ramos';
 
 export default function ModeloEditor({ inicial }) {
   const [m, setM] = useState(inicial);
   const [estado, setEstado] = useState({ tipo: '', msg: '' });
   const set = (k, v) => { setM((p) => ({ ...p, [k]: v })); setEstado({ tipo: 'pendente', msg: 'Alterações não salvas' }); };
+
+  // modelo pronto de um ramo: troca os textos (só vale depois de salvar)
+  const [ramo, setRamo] = useState('');
+  const [armado, setArmado] = useState(false);
+  const [catMsg, setCatMsg] = useState('');
+  function usarRamo() {
+    if (!ramo) return;
+    if (!armado) { setArmado(true); setTimeout(() => setArmado(false), 4000); return; }
+    setArmado(false);
+    const novo = modeloDoRamo(ramo);
+    setM((p) => ({ ...p, ...Object.fromEntries(CAMPOS_DO_RAMO.map((k) => [k, novo[k]])) }));
+    setEstado({ tipo: 'pendente', msg: `Textos de ${RAMOS[ramo].nome} carregados. Confira e clique em Salvar modelo.` });
+  }
+  async function catalogoDoRamoParaCatalogo() {
+    if (!ramo) return;
+    setCatMsg('Adicionando…');
+    try {
+      const atual = await fetch('/api/catalogo').then((r) => r.json());
+      const antes = (atual.itens || []).length;
+      const res = await fetch('/api/catalogo', {
+        method: 'PUT', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ itens: [...(atual.itens || []), ...catalogoDoRamo(ramo)] }),
+      });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(j.erro || 'Não foi possível adicionar.');
+      const n = j.itens.length - antes;
+      setCatMsg(n > 0 ? `${n} ${n === 1 ? 'item entrou' : 'itens entraram'} no Catálogo, sem preço. Coloque os seus preços lá.` : 'O Catálogo já tinha todos esses itens.');
+    } catch (e) {
+      setCatMsg(e.message);
+    }
+  }
 
   async function salvar() {
     setEstado({ tipo: 'salvando', msg: 'Salvando…' });
@@ -40,6 +72,23 @@ export default function ModeloEditor({ inicial }) {
         <p className="hint" style={{ fontSize: 14 }}>
           Técnico, desenho e títulos entram sozinhos em todo relatório novo. Os outros textos só entram quando você clica em Preencher com o modelo dentro do relatório. Relatórios que já existem não mudam.
         </p>
+
+        <section className="bloco">
+          <fieldset>
+            <legend>Modelo pronto por ramo</legend>
+            <p className="hint">Troca os textos do laudo, da ordem de serviço, da garantia e os serviços de sempre pelos do ramo escolhido. O nome do técnico não muda.</p>
+            <div className="ramo-linha">
+              <label htmlFor="m-ramo" className="sr">Ramo</label>
+              <select id="m-ramo" value={ramo} onChange={(e) => { setRamo(e.target.value); setArmado(false); setCatMsg(''); }}>
+                <option value="">Escolha um ramo…</option>
+                {ORDEM_RAMOS.map((k) => <option key={k} value={k}>{RAMOS[k].nome} · {RAMOS[k].desc}</option>)}
+              </select>
+              <button type="button" className="btn" disabled={!ramo} onClick={usarRamo}>{armado ? 'Clique de novo para trocar os textos' : 'Usar estes textos'}</button>
+              <button type="button" className="btn ghost" disabled={!ramo} onClick={catalogoDoRamoParaCatalogo}>Trazer serviços e peças para o Catálogo</button>
+            </div>
+            {catMsg && <p className="hint" role="status">{catMsg} {catMsg.includes('Catálogo') && <a href="/catalogo">Abrir o Catálogo</a>}</p>}
+          </fieldset>
+        </section>
 
         <section className="bloco">
           <fieldset>

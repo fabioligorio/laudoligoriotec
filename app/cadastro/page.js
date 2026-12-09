@@ -1,8 +1,9 @@
 'use client';
 import { useRef, useState } from 'react';
 import { Logo } from '@/components/Marca';
+import { RAMOS, ORDEM_RAMOS } from '@/lib/ramos';
 
-const CAMPOS = ['empresa', 'nome', 'zap', 'email', 'senha', 'aceite'];
+const CAMPOS = ['empresa', 'ramo', 'nome', 'zap', 'email', 'senha', 'aceite'];
 
 // (41) 99999-9999 enquanto digita
 function mascara(v) {
@@ -14,7 +15,7 @@ function mascara(v) {
 }
 
 export default function Cadastro() {
-  const [f, setF] = useState({ empresa: '', nome: '', zap: '', email: '', senha: '', site: '', aceite: false });
+  const [f, setF] = useState({ empresa: '', ramo: '', nome: '', zap: '', email: '', senha: '', site: '', aceite: false });
   const [erro, setErro] = useState({ msg: '', campo: '' });
   const [enviando, setEnviando] = useState(false);
   const refs = useRef({});
@@ -28,6 +29,7 @@ export default function Cadastro() {
   async function criar(e) {
     e.preventDefault();
     if (f.empresa.trim().length < 2) return falha('Informe o nome da sua empresa.', 'empresa');
+    if (!f.ramo) return falha('Escolha o seu ramo: o sistema já começa com os textos e serviços dele.', 'ramo');
     if (f.nome.trim().length < 2) return falha('Informe o seu nome.', 'nome');
     if (f.zap.replace(/\D/g, '').length < 10) return falha('Informe o WhatsApp com DDD.', 'zap');
     if (!/^\S+@\S+\.\S+$/.test(f.email.trim())) return falha('Confira o e-mail: ele será o seu login.', 'email');
@@ -77,6 +79,15 @@ export default function Cadastro() {
 
         {campo('empresa', 'Nome da empresa', { autoComplete: 'organization', 'aria-describedby': 'dica-empresa' })}
         <p className="dica" id="dica-empresa">Como o seu cliente conhece você. Sai nas ordens e orçamentos.</p>
+        <label htmlFor="cad-ramo">Seu ramo</label>
+        <select
+          ref={(el) => { refs.current.ramo = el; }} id="cad-ramo" value={f.ramo} onChange={set('ramo')}
+          aria-invalid={erro.campo === 'ramo' ? 'true' : undefined} aria-describedby={erro.campo === 'ramo' ? 'erro-cad' : 'dica-ramo'}
+        >
+          <option value="" disabled>Escolha…</option>
+          {ORDEM_RAMOS.map((k) => <option key={k} value={k}>{RAMOS[k].nome} · {RAMOS[k].desc}</option>)}
+        </select>
+        <p className="dica" id="dica-ramo">O sistema já começa com os textos do laudo e uma lista de serviços e peças do seu ramo. Dá para mudar tudo depois.</p>
         <div className="cad-par">
           <div>{campo('nome', 'Seu nome', { autoComplete: 'name' })}</div>
           <div>{campo('zap', 'WhatsApp', { type: 'tel', inputMode: 'tel', autoComplete: 'tel-national', placeholder: '(00) 00000-0000' })}</div>

@@ -1,11 +1,15 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import AssinaturaPad from './AssinaturaPad';
+import DoCatalogo from './DoCatalogo';
+import { usePessoa } from './Empresa';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Folhas } from './Documento';
 import { Texto, Area, Linhas, Foto } from './Campos';
 import { OPCOES_DESENHO } from './Icones';
-import { autoNum, numero, pecasDe } from '@/lib/format';
+import { numeroAuto, numero, pecasDe, totalDoOrcamento, brl, fdate } from '@/lib/format';
+import { FORMAS, hojeBR } from '@/lib/pagamento';
 import { STATUS, ORDEM_STATUS, rotuloStatus, CATEGORIAS, ehServico, nomesDoc } from '@/lib/status';
 import { aplicarModelo, MODELO_PADRAO } from '@/lib/defaults';
 import { imprimir } from '@/lib/impressao';
@@ -38,6 +42,16 @@ export default function Editor({ inicial, equipe = null }) {
   const [vista, setVista] = useState('form');
   const [estado, setEstado] = useState({ tipo: 'salvo', msg: '' });
   const [armado, setArmado] = useState('');
+  // assinatura do cliente: quadro aberto, nome e o traço
+  const [assin, setAssin] = useState(null); // null = fechado; { nome, img, erro, enviando }
+  // recebimento: formulário aberto { em, forma, erro, enviando }
+  const [receb, setReceb] = useState(null);
+  const pessoa = usePessoa();
+  // catálogo de serviços e peças, para montar o orçamento escolhendo da lista
+  const [catalogo, setCatalogo] = useState([]);
+  useEffect(() => {
+    fetch('/api/catalogo').then((res) => (res.ok ? res.json() : { itens: [] })).then((j) => setCatalogo(j.itens || [])).catch(() => {});
+  }, []);
   const sujo = useRef(false);
   const timer = useRef(null);
   const rAtual = useRef(r);
@@ -129,6 +143,7 @@ export default function Editor({ inicial, equipe = null }) {
   const MSG = {
     rascunho: 'Salvo como rascunho.',
     aguardando: 'Salvo. Aguardando autorização do cliente.',
+    aprovado: 'Marcado como aprovado pelo cliente.',
     concluido: 'Relatório concluído.',
   };
 
@@ -145,6 +160,15 @@ export default function Editor({ inicial, equipe = null }) {
     const ocupado = estado.tipo === 'salvando';
     return (
       <div className="acoes-ed">
+        {r.aprovacao && (r.status === 'aprovado' || r.status === 'concluido') && (
+          <p className="ed-aprov">
+            <b>{r.aprovacao.pelo === 'link' ? 'Aprovado pelo cliente no link' : 'Marcado como aprovado'}</b>
+            {r.aprovacao.nome ? ` por ${r.aprovacao.nome}` : ''} em {new Date(r.aprovacao.em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}
+            {Number.isFinite(r.aprovacao.valor) ? ` · R$ ${r.aprovacao.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : ''}
+          </p>
+        )}
+        {blocoPagamento()}
+        {blocoAssinatura()}
         <div className="seg sit" role="group" aria-label="Situação do relatório">
           {ORDEM_STATUS.map((s) => (
             <button
@@ -170,6 +194,120 @@ export default function Editor({ inicial, equipe = null }) {
       </div>
     );
   }
+  async function gravarAssinatura(valor) {
+    setAssin((a) => a && { ...a, enviando: true, erro: '' });
+    try {
+      const j = await api(`/api/relatorios/${r.id}`, { method: 'PUT', body: JSON.stringify({ assinatura: valor }) });
+      setR((p) => ({ ...p, assinatura: j.assinatura || null, atualizadoEm: j.atualizadoEm }));
+      setAssin(null);
+      setEstado({ tipo: 'salvo', msg: valor ? 'Assinatura do cliente guardada.' : 'Assinatura removida.' });
+    } catch (e) {
+      setAssin((a) => (a ? { ...a, enviando: false, erro: e.message } : a));
+      if (!valor) setEstado({ tipo: 'erro', msg: e.message });
+    }
+  }
+
+  async function gravarPagamento(valor) {
+    setReceb((x) => x && { ...x, enviando: true, erro: '' });
+    try {
+      const j = await api(`/api/relatorios/${r.id}`, { method: 'PUT', body: JSON.stringify({ pagamento: valor }) });
+      setR((p) => ({ ...p, pagamento: j.pagamento || null, atualizadoEm: j.atualizadoEm }));
+      setReceb(null);
+      setEstado({ tipo: 'salvo', msg: valor ? 'Pagamento registrado.' : 'Voltou para a receber.' });
+    } catch (e) {
+      setReceb((x) => (x ? { ...x, enviando: false, erro: e.message } : x));
+      if (!valor) setEstado({ tipo: 'erro', msg: e.message });
+    }
+  }
+
+  function blocoPagamento() {
+    if (r.status !== 'aprovado' && r.status !== 'concluido') return null;
+    const total = totalDoOrcamento(r);
+    if (r.pagamento?.em) {
+      return (
+        <div className="ed-pag pago">
+          <span><b>Recebido</b> em {fdate(r.pagamento.em)} · {r.pagamento.forma} · R$ {brl(total)}</span>
+          <button type="button" className="btn ghost" onClick={() => confirmar('pag-desfazer', () => gravarPagamento(null))}>
+            {armado === 'pag-desfazer' ? 'Clique de novo para desfazer' : 'Desfazer'}
+          </button>
+        </div>
+      );
+    }
+    if (receb) {
+      return (
+        <div className="ed-pag aberto">
+          <b>Registrar recebimento · R$ {brl(total)}</b>
+          <div className="ed-pag-campos">
+            <label>Recebido em
+              <input type="date" value={receb.em} max={hojeBR()} onChange={(e) => setReceb({ ...receb, em: e.target.value, erro: '' })} />
+            </label>
+            <label>Forma
+              <select value={receb.forma} onChange={(e) => setReceb({ ...receb, forma: e.target.value })}>
+                {FORMAS.map((f) => <option key={f}>{f}</option>)}
+              </select>
+            </label>
+          </div>
+          {receb.erro && <p className="estado erro" role="alert">{receb.erro}</p>}
+          <div className="ed-assin-bts">
+            <button type="button" className="btn primary" disabled={receb.enviando} onClick={() => gravarPagamento({ em: receb.em, forma: receb.forma })}>
+              {receb.enviando ? 'Salvando…' : 'Confirmar recebimento'}
+            </button>
+            <button type="button" className="btn ghost" onClick={() => setReceb(null)}>Cancelar</button>
+          </div>
+        </div>
+      );
+    }
+    return (
+      <div className="ed-pag">
+        <span><b>A receber</b> · R$ {brl(total)}</span>
+        <button type="button" className="btn" onClick={() => setReceb({ em: hojeBR(), forma: 'PIX' })}>Marcar recebido</button>
+      </div>
+    );
+  }
+
+  function blocoAssinatura() {
+    if (assin) {
+      return (
+        <div className="ed-assin aberto">
+          <b>Assinatura do cliente</b>
+          <label>Nome de quem assina
+            <input value={assin.nome} onChange={(e) => setAssin({ ...assin, nome: e.target.value, erro: '' })} autoComplete="off" maxLength={120} />
+          </label>
+          <AssinaturaPad onChange={(img) => setAssin((a) => a && { ...a, img, erro: '' })} />
+          {assin.erro && <p className="estado erro" role="alert">{assin.erro}</p>}
+          <div className="ed-assin-bts">
+            <button type="button" className="btn primary" disabled={!assin.img || assin.enviando}
+              onClick={() => (assin.nome.trim().length < 3 ? setAssin({ ...assin, erro: 'Digite o nome de quem assinou.' }) : gravarAssinatura({ img: assin.img, nome: assin.nome }))}>
+              {assin.enviando ? 'Guardando…' : 'Guardar assinatura'}
+            </button>
+            <button type="button" className="btn ghost" onClick={() => setAssin(null)}>Cancelar</button>
+          </div>
+        </div>
+      );
+    }
+    if (r.assinatura?.img) {
+      return (
+        <div className="ed-assin">
+          <img src={r.assinatura.img} alt={`Assinatura de ${r.assinatura.nome}`} />
+          <small>
+            Assinado por <b>{r.assinatura.nome}</b>{r.assinatura.onde === 'link' ? ' no link' : ''} em {new Date(r.assinatura.em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}
+          </small>
+          <div className="ed-assin-bts">
+            <button type="button" className="btn ghost" onClick={() => setAssin({ nome: r.cliente || '', img: null })}>Assinar de novo</button>
+            <button type="button" className="btn ghost" onClick={() => confirmar('assin-apagar', () => gravarAssinatura(null))}>
+              {armado === 'assin-apagar' ? 'Clique de novo para remover' : 'Remover'}
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return (
+      <button type="button" className="btn ed-assin-abrir" onClick={() => setAssin({ nome: r.cliente || '', img: null })}>
+        Colher assinatura do cliente
+      </button>
+    );
+  }
+
   async function preencherComModelo() {
     try {
       const modelo = await api('/api/modelo');
@@ -259,7 +397,7 @@ export default function Editor({ inicial, equipe = null }) {
                   <Texto id="cliente" rotulo="Nome do cliente" valor={r.cliente} onChange={(v) => set('cliente', v)} />
                   <div className="row">
                     <Texto id="data" tipo="date" rotulo={soOrc ? 'Data do orçamento' : serv ? 'Data do serviço' : 'Data da inspeção'} valor={r.data} onChange={(v) => set('data', v)} />
-                    <Texto id="num" rotulo={soOrc ? 'Nº do orçamento' : serv ? 'Nº da ordem de serviço' : 'Nº do laudo'} dica="vazio = automático" placeholder={autoNum(r)} valor={r.num} onChange={(v) => set('num', v)} />
+                    <Texto id="num" rotulo={soOrc ? 'Nº do orçamento' : serv ? 'Nº da ordem de serviço' : 'Nº do laudo'} dica="vazio = automático" placeholder={numeroAuto(r)} valor={r.num} onChange={(v) => set('num', v)} />
                   </div>
                 </fieldset>
                 {serv && (
@@ -359,6 +497,18 @@ export default function Editor({ inicial, equipe = null }) {
                 <fieldset>
                   <legend>{serv ? 'Materiais e produtos' : 'Peças e produtos'}</legend>
                   <Texto id="tNew" rotulo="Título do bloco" valor={r.tNew} onChange={(v) => set('tNew', v)} />
+                  {!travado && (
+                    <DoCatalogo id="cat-pecas" tipo="peca" itens={catalogo} dono={pessoa?.papel === 'dono'}
+                      onEscolher={(x) => {
+                        // ocupa o primeiro produto vazio; senão entra no fim
+                        const lista = pecasDe(rAtual.current);
+                        const novo = { nome: x.nome, qtd: 1, valor: x.valor, foto: '' };
+                        const i = lista.findIndex((q) => !String(q.nome || '').trim() && !q.valor && !q.foto);
+                        const nova = i >= 0 ? lista.map((q, k) => (k === i ? novo : q)) : [...lista, novo];
+                        rAtual.current = { ...rAtual.current, pecas: nova };
+                        set('pecas', nova);
+                      }} />
+                  )}
                   {pecas.map((p, i) => (
                     <div className="produto" key={i}>
                       <Foto id={`peca-foto-${i}`} src={p.foto} bloqueado={travado} onChange={(v) => mudarPeca(i, 'foto', v)} />
@@ -383,6 +533,17 @@ export default function Editor({ inicial, equipe = null }) {
                 </fieldset>
                 <fieldset>
                   <legend>Serviços</legend>
+                  {!travado && (
+                    <DoCatalogo id="cat-itens" tipo="servico" itens={catalogo} dono={pessoa?.papel === 'dono'}
+                      onEscolher={(x) => {
+                        // ocupa a primeira linha vazia; senão entra no fim
+                        const lista = Array.isArray(rAtual.current.itens) ? rAtual.current.itens : [];
+                        const i = lista.findIndex((l) => !String(l?.[0] || '').trim() && (l?.[1] === '' || l?.[1] == null));
+                        const nova = i >= 0 ? lista.map((l, k) => (k === i ? [x.nome, x.valor] : l)) : [...lista, [x.nome, x.valor]];
+                        rAtual.current = { ...rAtual.current, itens: nova }; // vários cliques seguidos não se perdem
+                        set('itens', nova);
+                      }} />
+                  )}
                   <Linhas id="itens" dinheiro linhas={r.itens} phA="Descrição do serviço" phB="Valor" rotuloAdd="+ Adicionar serviço" onChange={(v) => set('itens', v)} />
                 </fieldset>
                 <fieldset>

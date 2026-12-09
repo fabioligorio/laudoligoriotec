@@ -47,6 +47,9 @@ function Cabecalho({ r, qr, titulo, umaLinha, rotNum, rotData }) {
   );
 }
 
+// data e hora curtas para o registro de assinatura/aprovação na folha
+const dataCurta = (iso) => (iso ? new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '');
+
 function Assinaturas({ r }) {
   return (
     <div className="sig">
@@ -55,8 +58,15 @@ function Assinaturas({ r }) {
         <div className="l">{r.tecnico}<small>Técnico Responsável</small></div>
       </div>
       <div>
-        <div className="n" />
-        <div className="l">Assinatura do Cliente</div>
+        <div className="n">{r.assinatura?.img && <img className="sig-img" src={r.assinatura.img} alt={`Assinatura de ${r.assinatura.nome || 'cliente'}`} />}</div>
+        <div className="l">
+          Assinatura do Cliente
+          {r.assinatura?.img ? (
+            <small className="sig-reg">{r.assinatura.nome} · {dataCurta(r.assinatura.em)}</small>
+          ) : r.aprovacao?.em ? (
+            <small className="sig-reg">Orçamento aprovado por {r.aprovacao.nome} · {dataCurta(r.aprovacao.em)}</small>
+          ) : null}
+        </div>
       </div>
     </div>
   );

@@ -7,6 +7,9 @@ import { ajustarFolhas } from '@/lib/impressao';
 import { brl, fdate, numero, tituloDe, totalDoOrcamento, nomeParaSaudar } from '@/lib/format';
 import { linkZap, zapVisivel, pixParaCopiar } from '@/lib/empresa';
 import { linkSeguro, fotoSegura } from '@/lib/seguranca';
+import { codigoPix } from '@/lib/pix';
+import QRCode from 'qrcode';
+import AssinaturaPad from './AssinaturaPad';
 
 // Transforma links do YouTube em vídeo incorporado; outros links viram botão
 function embedYoutube(url) {
@@ -52,37 +55,75 @@ function Video({ v }) {
   );
 }
 
-// PIX da empresa (tela "Minha empresa")
-function Pix({ total, e }) {
-  const [copiado, setCopiado] = useState(false);
-  const chave = pixParaCopiar(e);
-  async function copiar() {
-    try {
-      await navigator.clipboard.writeText(chave);
-    } catch {
-      // navegadores antigos: copia por um campo escondido
-      const t = document.createElement('textarea');
-      t.value = chave;
-      document.body.appendChild(t);
-      t.select();
-      try { document.execCommand('copy'); } catch {}
-      t.remove();
-    }
-    setCopiado(true);
-    setTimeout(() => setCopiado(false), 2500);
+// copia um texto (com reserva para navegadores antigos)
+async function copiarTexto(txt) {
+  try {
+    await navigator.clipboard.writeText(txt);
+  } catch {
+    const t = document.createElement('textarea');
+    t.value = txt;
+    document.body.appendChild(t);
+    t.select();
+    try { document.execCommand('copy'); } catch {}
+    t.remove();
   }
+}
+
+// PIX da empresa (tela "Minha empresa"): QR Code e copia e cola já com o valor do orçamento
+function Pix({ total, e, num }) {
+  const [copiado, setCopiado] = useState('');
+  const [qr, setQr] = useState('');
+  const chave = pixParaCopiar(e);
+  const codigo = total > 0 ? codigoPix({ chave, nome: e.razao || e.nome, cidade: e.cidade, valor: total, txid: `OS${num}` }) : '';
+
+  useEffect(() => {
+    if (!codigo) { setQr(''); return; }
+    let vivo = true;
+    QRCode.toDataURL(codigo, { width: 360, margin: 1, errorCorrectionLevel: 'M' })
+      .then((u) => vivo && setQr(u))
+      .catch(() => vivo && setQr(''));
+    return () => { vivo = false; };
+  }, [codigo]);
+
+  async function copiar(qual, txt) {
+    await copiarTexto(txt);
+    setCopiado(qual);
+    setTimeout(() => setCopiado(''), 2500);
+  }
+
   return (
-    <div className="cli-pix">
-      <span className="cli-pix-ic" aria-hidden="true">PIX</span>
+    <div className={'cli-pix' + (codigo ? ' com-qr' : '')}>
+      {codigo && qr ? (
+        <img className="cli-pix-qr" src={qr} alt={`QR Code PIX de R$ ${brl(total)}`} width={180} height={180} />
+      ) : (
+        <span className="cli-pix-ic" aria-hidden="true">PIX</span>
+      )}
       <div className="cli-pix-txt">
-        <small>Chave PIX · {e.pixTipo}</small>
-        <b>{e.pixChave}</b>
-        <small>Favorecido: <strong>{e.razao || e.nome}</strong></small>
-        {total > 0 && <small>Valor do orçamento: <strong>R$ {brl(total)}</strong></small>}
+        {codigo ? (
+          <>
+            <small>Valor a pagar</small>
+            <b>R$ {brl(total)}</b>
+            <small>Favorecido: <strong>{e.razao || e.nome}</strong></small>
+            <small>Chave PIX ({e.pixTipo}): {e.pixChave}</small>
+          </>
+        ) : (
+          <>
+            <small>Chave PIX · {e.pixTipo}</small>
+            <b>{e.pixChave}</b>
+            <small>Favorecido: <strong>{e.razao || e.nome}</strong></small>
+          </>
+        )}
+        <div className="cli-pix-bts" aria-live="polite">
+          {codigo && (
+            <button type="button" className="btn primary cli-pix-btn" onClick={() => copiar('codigo', codigo)}>
+              {copiado === 'codigo' ? 'Código copiado' : 'Copiar código PIX'}
+            </button>
+          )}
+          <button type="button" className={'btn cli-pix-btn' + (codigo ? '' : ' primary')} onClick={() => copiar('chave', chave)}>
+            {copiado === 'chave' ? 'Chave copiada' : 'Copiar só a chave'}
+          </button>
+        </div>
       </div>
-      <button type="button" className="btn primary cli-pix-btn" onClick={copiar} aria-live="polite">
-        {copiado ? 'Chave copiada' : 'Copiar chave'}
-      </button>
     </div>
   );
 }
@@ -103,7 +144,81 @@ function Videos({ lista }) {
   );
 }
 
-export default function ClientePagina({ r, token }) {
+// O cliente aprova o orçamento aqui mesmo: digita o nome e confirma (fica registrado quem e quando)
+function AprovarOrcamento({ r, token, situacao, num, total, wa, msgAprovar, onAprovado }) {
+  const [aprovacao, setAprovacao] = useState(r.aprovacao || null);
+  const [sit, setSit] = useState(situacao);
+  const [nome, setNome] = useState('');
+  const [aceite, setAceite] = useState(false);
+  const [img, setImg] = useState(null);
+  const [enviando, setEnviando] = useState(false);
+  const [erro, setErro] = useState('');
+  const quando = (iso) => new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+
+  async function aprovar(ev) {
+    ev.preventDefault();
+    setErro('');
+    if (nome.trim().length < 3) { setErro('Digite o seu nome completo.'); return; }
+    if (!aceite) { setErro('Marque a confirmação para aprovar.'); return; }
+    setEnviando(true);
+    try {
+      const res = await fetch('/api/orcamento/aprovar', {
+        method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token, nome, ...(img ? { assinatura: img } : {}) }),
+      });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(j.erro || 'Não foi possível aprovar.');
+      setAprovacao(j.aprovacao);
+      setSit('aprovado');
+      onAprovado?.(j);
+    } catch (e) {
+      setErro(e.message);
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  if (aprovacao && (sit === 'aprovado' || sit === 'concluido')) {
+    const avisar = wa(`Olá! Acabei de aprovar o orçamento nº ${num}, no valor de R$ ${brl(total)}.`);
+    return (
+      <div className="cli-aprov ok" role="status">
+        <span className="vis-ok-ic" aria-hidden="true">✓</span>
+        <div>
+          <h3>Orçamento aprovado</h3>
+          <p>Aprovado por <b>{aprovacao.nome}</b> em {quando(aprovacao.em)}. Obrigado pela confiança: vamos falar com você para combinar o serviço.</p>
+          {sit === 'aprovado' && avisar && <a className="btn" href={avisar} target="_blank" rel="noopener">Avisar pelo WhatsApp</a>}
+        </div>
+      </div>
+    );
+  }
+  if (sit === 'rascunho') {
+    // ainda não liberado para aprovar pelo link: continua o aviso pelo WhatsApp
+    return wa(msgAprovar) ? <a className="btn primary cli-aprovar" href={wa(msgAprovar)} target="_blank" rel="noopener">Aprovar orçamento pelo WhatsApp</a> : null;
+  }
+  if (sit !== 'aguardando') return null; // concluído: nada a aprovar
+  return (
+    <form className="cli-aprov" onSubmit={aprovar} noValidate>
+      <h3>Aprovar o orçamento</h3>
+      <p>Confira os itens acima. Para aprovar, digite o seu nome e confirme: a aprovação chega na hora para a gente.</p>
+      <label>Seu nome completo
+        <input value={nome} onChange={(e) => setNome(e.target.value)} autoComplete="name" maxLength={120} />
+      </label>
+      <div className="cli-aprov-assin">
+        <span>Sua assinatura <small>(opcional)</small></span>
+        <AssinaturaPad onChange={setImg} altura={150} />
+      </div>
+      <label className="prop-check">
+        <input type="checkbox" checked={aceite} onChange={(e) => setAceite(e.target.checked)} />
+        <span>Li e aprovo o orçamento nº {num}{r.cliente ? `, em nome de ${r.cliente}` : ''}, no valor de <b>R$ {brl(total)}</b>.</span>
+      </label>
+      {erro && <p className="estado erro" role="alert">{erro}</p>}
+      <button type="submit" className="btn primary cli-aprovar" disabled={enviando}>{enviando ? 'Enviando…' : 'Aprovar orçamento'}</button>
+    </form>
+  );
+}
+
+export default function ClientePagina({ r: inicial, token, situacao }) {
+  // depois de aprovar, a folha mostra a aprovação e a assinatura sem recarregar
+  const [r, setR] = useState(inicial);
   const e = useEmpresa();
   // o WhatsApp da empresa recebe as aprovações e dúvidas dos clientes
   const qr = useQR(e.zap, e.site);
@@ -193,7 +308,10 @@ export default function ClientePagina({ r, token }) {
         <section id="orcamento" className="cli-sec folha-O">
           <h2><span className="mk" />Orçamento</h2>
           <Escala><Orcamento r={r} qr={qr} /></Escala>
-          {wa(msgAprovar) && (
+          {situacao ? (
+            <AprovarOrcamento r={r} token={token} situacao={situacao} num={num} total={total} wa={wa} msgAprovar={msgAprovar}
+              onAprovado={(j) => setR((x) => ({ ...x, aprovacao: j.aprovacao, assinatura: j.assinatura || x.assinatura }))} />
+          ) : wa(msgAprovar) && (
             <a className="btn primary cli-aprovar" href={wa(msgAprovar)} target="_blank" rel="noopener">
               Aprovar orçamento pelo WhatsApp
             </a>
@@ -203,8 +321,12 @@ export default function ClientePagina({ r, token }) {
         {temPix && (
           <section id="pagamento" className="cli-sec">
             <h2><span className="mk" />Pagamento</h2>
-            <p className="cli-pix-dica">Depois de aprovar, pague por PIX com a chave abaixo. Confira o nome do favorecido no app do banco e envie o comprovante pelo WhatsApp.</p>
-            <Pix total={total} e={e} />
+            <p className="cli-pix-dica">
+              {total > 0
+                ? 'Depois de aprovar, pague pelo app do banco: leia o QR Code ou use o PIX copia e cola, que já vem com o valor. Confira o nome do favorecido e envie o comprovante pelo WhatsApp.'
+                : 'Depois de aprovar, pague por PIX com a chave abaixo. Confira o nome do favorecido no app do banco e envie o comprovante pelo WhatsApp.'}
+            </p>
+            <Pix total={total} e={e} num={num} />
           </section>
         )}
         {vServ.length > 0 && (

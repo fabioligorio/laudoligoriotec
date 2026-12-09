@@ -26,6 +26,7 @@ const SECOES = [
   { href: '/propostas', nome: 'Propostas', icone: Pasta, fixa: true },
   { href: '/financeiro', nome: 'Financeiro', dono: true },
   { href: '/clientes', nome: 'Clientes' },
+  { href: '/catalogo', nome: 'Catálogo', dono: true },
   { href: '/empresa', nome: 'Minha empresa', dono: true },
   { href: '/equipe', nome: 'Equipe', dono: true },
   { href: '/painel', nome: 'Contas', painel: true },

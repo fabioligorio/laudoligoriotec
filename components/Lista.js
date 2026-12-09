@@ -69,7 +69,7 @@ export default function Lista({ inicial }) {
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
     if (q.has('novo')) setEscolhendo(true);
-    if (['rascunho', 'aguardando', 'concluido'].includes(q.get('status'))) setFiltro(q.get('status'));
+    if (['rascunho', 'aguardando', 'aprovado', 'concluido'].includes(q.get('status'))) setFiltro(q.get('status'));
     if (q.size) window.history.replaceState(null, '', '/laudos');
   }, []);
 
@@ -213,7 +213,7 @@ export default function Lista({ inicial }) {
           <>
             <div className="filtros">
               <div className="chips" role="group" aria-label="Filtrar por situação">
-                {[['todos', 'Todos'], ['rascunho', 'Rascunhos'], ['aguardando', 'Aguardando autorização'], ['concluido', 'Concluídos']].map(([k, t]) => (
+                {[['todos', 'Todos'], ['rascunho', 'Rascunhos'], ['aguardando', 'Aguardando autorização'], ['aprovado', 'Aprovados'], ['concluido', 'Concluídos']].map(([k, t]) => (
                   <button key={k} type="button" aria-pressed={filtro === k} onClick={() => setFiltro(k)}>
                     {t} ({contagem(k)})
                   </button>

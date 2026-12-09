@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server';
 import { COOKIE, DURACAO_SESSAO, criarSessao, segredo } from '@/lib/auth';
-import { contarTentativa, lerUsuario, gravarUsuario, gravarConta, gravarEmpresa, gravarModelo, emailLimpo } from '@/lib/store';
+import { contarTentativa, lerUsuario, gravarUsuario, gravarConta, gravarEmpresa, gravarModelo, gravarCatalogo, emailLimpo } from '@/lib/store';
 import { protegerSenha, novoId, emailValido, MIN_SENHA } from '@/lib/senha';
 import { EMPRESA_VAZIA } from '@/lib/empresa';
-import { MODELO_PADRAO } from '@/lib/defaults';
+import { ramoValido, modeloDoRamo, catalogoDoRamo } from '@/lib/ramos';
 import { VERSAO_LEGAL, DIAS_TESTE } from '@/lib/legal';
 
 export const dynamic = 'force-dynamic';
@@ -52,15 +52,18 @@ export async function POST(req) {
   const aceite = { versao: VERSAO_LEGAL, em: agora.toISOString(), ip: ipDe(req), navegador: String(req.headers.get('user-agent') || '').slice(0, 200) };
   const conta = novoId(12);
   const usuario = novoId(12);
+  // ramo escolhido no cadastro: textos do laudo e catálogo inicial do ramo
+  const ramo = ramoValido(corpo.ramo);
   try {
     await gravarConta({
       id: conta, nome: empresa, dono: email, criadoEm: agora.toISOString(),
-      situacao: 'teste', testeAte: new Date(agora.getTime() + DIAS_TESTE * 86400000).toISOString(), aceite,
+      situacao: 'teste', testeAte: new Date(agora.getTime() + DIAS_TESTE * 86400000).toISOString(), aceite, ramo,
     });
     await gravarUsuario({ id: usuario, email, nome, conta, papel: 'dono', ativo: true, criadoEm: agora.toISOString(), ...(await protegerSenha(senha)) });
     // a empresa já começa com nome, responsável e WhatsApp: os documentos saem certos desde o primeiro dia
     await gravarEmpresa({ ...EMPRESA_VAZIA, nome: empresa, razao: empresa, responsavel: nome, zap }, conta);
-    await gravarModelo({ ...MODELO_PADRAO, tecnico: nome, site: '', zap }, conta);
+    await gravarModelo({ ...modeloDoRamo(ramo), tecnico: nome, site: '', zap }, conta);
+    await gravarCatalogo({ itens: catalogoDoRamo(ramo), atualizadoEm: agora.toISOString() }, conta);
   } catch (e) {
     console.error('cadastro', e);
     return NextResponse.json({ erro: 'Não foi possível criar a conta agora. Tente de novo.' }, { status: 500 });

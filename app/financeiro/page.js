@@ -8,5 +8,6 @@ export const metadata = { title: 'Financeiro', manifest: '/manifest.webmanifest'
 export default async function Pagina() {
   await exigirDono();
   const lista = await listarRelatorios();
-  return <Financeiro inicial={lista.filter((r) => r.status === 'concluido')} />;
+  // concluídas e aprovadas: o que foi feito e o que ainda vai ser cobrado
+  return <Financeiro inicial={lista.filter((r) => r.status === 'concluido' || r.status === 'aprovado')} />;
 }

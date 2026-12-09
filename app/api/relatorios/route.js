@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { tratarErros } from '@/lib/erros';
-import { listarRelatorios, lerRelatorio, gravarRelatorio, lerModelo, lerVisita, gravarVisita } from '@/lib/store';
+import { listarRelatorios, lerRelatorio, gravarRelatorio, lerModelo, lerVisita, gravarVisita, proximoNumeroOS } from '@/lib/store';
 import { novoRelatorio, relatorioExemplo, hojeISO } from '@/lib/defaults';
 import { semLogin, sessaoAtual } from '@/lib/sessao';
 import { empresaAtual } from '@/lib/empresaServidor';
@@ -42,6 +42,9 @@ async function _POST(req) {
         videos: [],
         msgCliente: '',
         notaFiscal: null,
+        aprovacao: null,
+        assinatura: null,
+        pagamento: null,
       };
     } else {
       const [m, e] = await Promise.all([lerModelo(), empresaAtual()]);
@@ -59,6 +62,7 @@ async function _POST(req) {
           r.recl = v.problema || '';
           r.visitaId = v.id;
           r.atendeId = usuario;
+          r.seq = await proximoNumeroOS();
           if (v.clienteId) r.clienteId = v.clienteId;
           await gravarRelatorio(r);
           await gravarVisita({ ...v, relatorioId: r.id, status: v.status === 'nova' ? 'agendada' : v.status, atualizadoEm: new Date().toISOString() });
@@ -67,6 +71,7 @@ async function _POST(req) {
       }
     }
     r.atendeId = usuario;
+    r.seq = await proximoNumeroOS(); // número sequencial da empresa
     await gravarRelatorio(r);
     return NextResponse.json(r, { status: 201 });
   } catch (e) {
