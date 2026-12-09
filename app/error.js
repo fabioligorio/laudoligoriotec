@@ -15,7 +15,7 @@ export default function Erro({ error, reset }) {
       </header>
       <main className="erro-pagina">
         <h1>Esta tela não carregou.</h1>
-        <p>Provavelmente a conexão com o banco de dados falhou por um instante. Nada do que você já salvou foi perdido.</p>
+        <p>A conexão falhou por um instante. Nada do que você já salvou foi perdido. Tente de novo.</p>
         <div className="ini-acoes">
           <button className="btn primary" type="button" onClick={() => reset()}>Tentar de novo</button>
           <Link className="btn" href="/">Voltar ao início</Link>

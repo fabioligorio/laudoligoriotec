@@ -24,6 +24,7 @@ const SECOES = [
   { href: '/propostas', nome: 'Propostas', icone: Pasta, fixa: true },
   { href: '/financeiro', nome: 'Financeiro' },
   { href: '/clientes', nome: 'Clientes' },
+  { href: '/empresa', nome: 'Minha empresa' },
 ];
 
 const ativa = (href, caminho) => (href === '/' ? caminho === '/' : caminho === href || caminho.startsWith(href + '/'));

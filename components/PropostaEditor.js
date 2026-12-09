@@ -5,6 +5,8 @@ import Link from 'next/link';
 import PropostaDoc, { FolhasProposta } from './PropostaDoc';
 import { Texto, Area, Linhas, Foto } from './Campos';
 import { Logo } from './Marca';
+import { useEmpresa } from './Empresa';
+import { apresentacao } from '@/lib/empresa';
 import { brl } from '@/lib/format';
 import { STATUS_PROPOSTA, numeroProposta, totalProposta, subtotal, vencida, modeloContrato } from '@/lib/propostas';
 import { zapDoCliente } from '@/lib/visitas';
@@ -28,6 +30,7 @@ const mover = (lista, i, d) => {
 const AJUDA = 'Uma linha por parágrafo. "- " faz item de lista, "1. " lista numerada, "## " subtítulo e "Coluna 1 | Coluna 2" tabela (a primeira linha é o cabeçalho). Em itens, o que vem antes de ":" fica em negrito.';
 
 export default function PropostaEditor({ inicial }) {
+  const empresa = useEmpresa();
   const router = useRouter();
   const [p, setP] = useState(inicial);
   const [aba, setAba] = useState('dados');
@@ -138,7 +141,7 @@ export default function PropostaEditor({ inicial }) {
 
   const zapCli = zapDoCliente(p.clienteZap);
   const nome1 = String(p.responsavel || '').split(' ')[0];
-  const msgEnvio = `Olá${nome1 ? `, ${nome1}` : ''}! Aqui é o Fábio, da LigorioTec. Segue a proposta${p.titulo ? ` de ${p.titulo}` : ''}${p.cliente ? ` para ${p.cliente}` : ''}. Você pode ler, baixar em PDF e aprovar por este link: ${link}`;
+  const msgEnvio = `Olá${nome1 ? `, ${nome1}` : ''}! ${apresentacao(empresa, true)} Segue a proposta${p.titulo ? ` de ${p.titulo}` : ''}${p.cliente ? ` para ${p.cliente}` : ''}. Você pode ler, baixar em PDF e aprovar por este link: ${link}`;
 
   const textoEstado = {
     salvo: estado.msg || (p.atualizadoEm ? `Salvo ${hora(p.atualizadoEm)}` : ''),
@@ -278,7 +281,7 @@ export default function PropostaEditor({ inicial }) {
                     O contrato aparece no link logo depois da proposta. Para aceitar, o cliente preenche razão social, CNPJ, endereço, nome e CPF, e marca que leu e aceita os dois. Esse aceite vale como assinatura e libera o início do trabalho.
                   </p>
                   {!String(p.contrato || '').trim() ? (
-                    <button type="button" className="btn primary" onClick={() => set('contrato', modeloContrato(p))}>Adicionar contrato (a partir do modelo)</button>
+                    <button type="button" className="btn primary" onClick={() => set('contrato', modeloContrato(p, empresa))}>Adicionar contrato (a partir do modelo)</button>
                   ) : (
                     <>
                       <Area id="contrato" rotulo="Texto do contrato" linhas={22} valor={p.contrato} onChange={(v) => set('contrato', v)} />

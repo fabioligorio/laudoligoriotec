@@ -1,9 +1,10 @@
-import { Logo } from './Marca';
+import { MarcaEmpresa } from './Empresa';
+import { CreditoSistema } from './Credito';
+import { linkZap, zapVisivel } from '@/lib/empresa';
 import { brl, fdate } from '@/lib/format';
 import { STATUS_VISITA } from '@/lib/visitas';
 import { STATUS_PROPOSTA } from '@/lib/propostas';
 
-const WHATSAPP_EMPRESA = '41936186432';
 const SIT_REL = {
   rascunho: { rotulo: 'Em andamento', classe: 'rascunho' },
   aguardando: { rotulo: 'Aguardando sua aprovação', classe: 'aguardando' },
@@ -28,7 +29,7 @@ function Cartao({ href, titulo, sub, valor, pill, aviso }) {
   return href ? <a className="pt-card" href={href}>{corpo}</a> : <div className="pt-card sem-link">{corpo}</div>;
 }
 
-export default function PortalCliente({ nome, visitas, relatorios, propostas }) {
+export default function PortalCliente({ nome, visitas, relatorios, propostas, empresa: e }) {
   // nome de pessoa: só o primeiro nome; empresa ou nome curto ("H2 Club"): o nome inteiro
   const partes = String(nome || '').trim().split(/\s+/);
   const primeiro = partes.length > 1 && partes[0].length >= 3 && !/\d/.test(partes[0]) && partes.length <= 4 && !/\b(club|clube|condom|ltda|me|eireli|s\.?a|empresa|restaurante|bar)\b/i.test(nome) ? partes[0] : String(nome || '').trim();
@@ -43,8 +44,8 @@ export default function PortalCliente({ nome, visitas, relatorios, propostas }) 
     <div className="cli-pagina">
       <header className="cli-topo">
         <div className="cli-topo-in">
-          <Logo escuro altura={32} />
-          <span className="cli-assin">Tecnologia que conecta.</span>
+          <MarcaEmpresa escuro altura={32} e={e} />
+          {e.slogan && <span className="cli-assin">{e.slogan}</span>}
         </div>
       </header>
 
@@ -53,7 +54,7 @@ export default function PortalCliente({ nome, visitas, relatorios, propostas }) 
           <span className="marcador">Seus atendimentos</span>
           <h1>Olá{primeiro ? `, ${primeiro}` : ''}!</h1>
           <p className="cli-sub">
-            Aqui ficam todas as suas visitas, laudos, orçamentos e propostas com a LigorioTec. Guarde este link: ele está sempre atualizado.
+            Aqui ficam todas as suas visitas, laudos, orçamentos e propostas com a {e.nome}. Guarde este link: ele está sempre atualizado.
           </p>
           {pendentes > 0 && (
             <p className="pt-pend">{pendentes === 1 ? 'Há 1 item esperando a sua resposta.' : `Há ${pendentes} itens esperando a sua resposta.`}</p>
@@ -63,7 +64,7 @@ export default function PortalCliente({ nome, visitas, relatorios, propostas }) 
         {nada && (
           <div className="vazio">
             <strong>Nada por aqui ainda</strong>
-            <span>Quando a LigorioTec enviar uma visita, um orçamento ou uma proposta, ela aparece aqui.</span>
+            <span>Quando a {e.nome} enviar uma visita, um orçamento ou uma proposta, ela aparece aqui.</span>
           </div>
         )}
 
@@ -101,17 +102,18 @@ export default function PortalCliente({ nome, visitas, relatorios, propostas }) 
           </section>
         )}
 
-        <a className="btn" href={`https://wa.me/55${WHATSAPP_EMPRESA}?text=${encodeURIComponent(`Olá! Sou ${nome}, cliente da LigorioTec.`)}`} target="_blank" rel="noopener">
-          Falar com a LigorioTec no WhatsApp
+        <a className="btn" href={linkZap(e, `Olá! Sou ${nome}, cliente da ${e.nome}.`)} target="_blank" rel="noopener">
+          Falar com a {e.nome} no WhatsApp
         </a>
       </main>
 
       <footer className="cli-rodape">
-        <Logo escuro altura={26} />
+        <MarcaEmpresa escuro altura={26} e={e} />
         <p>
-          <span>www.ligoriotec.com.br</span>
-          <span>WhatsApp (41) 93618-6432</span>
+          {e.site && <span>{e.site}</span>}
+          {zapVisivel(e) && <span>WhatsApp {zapVisivel(e)}</span>}
         </p>
+        <CreditoSistema />
       </footer>
     </div>
   );

@@ -86,7 +86,7 @@ export default function Financeiro({ inicial }) {
 
         <div className="fin-lista-topo">
           <h3>Atendimentos do período</h3>
-          <input type="search" placeholder="Buscar por cliente, equipamento ou nº" value={busca} onChange={(e) => setBusca(e.target.value)} />
+          <input type="search" aria-label="Buscar por cliente, equipamento ou nº" placeholder="Buscar por cliente, equipamento ou nº" value={busca} onChange={(e) => setBusca(e.target.value)} />
         </div>
 
         {visiveis.length === 0 ? (

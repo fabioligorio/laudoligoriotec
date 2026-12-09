@@ -1,9 +1,11 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { Laudo, Orcamento, Escala, useQR } from './Documento';
-import { Logo } from './Marca';
+import { MarcaEmpresa, useEmpresa } from './Empresa';
+import { CreditoSistema } from './Credito';
 import { ajustarFolhas } from '@/lib/impressao';
-import { brl, fdate, numero, tituloDe, totalDoOrcamento } from '@/lib/format';
+import { brl, fdate, numero, tituloDe, totalDoOrcamento, nomeParaSaudar } from '@/lib/format';
+import { linkZap, zapVisivel, pixParaCopiar } from '@/lib/empresa';
 import { linkSeguro, fotoSegura } from '@/lib/seguranca';
 
 // Transforma links do YouTube em vídeo incorporado; outros links viram botão
@@ -45,25 +47,22 @@ function Video({ v }) {
   }
   return (
     <a className="video-externo" href={v.url} target="_blank" rel="noopener noreferrer">
-      <span>▶</span> Abrir vídeo
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" /></svg> Abrir vídeo
     </a>
   );
 }
 
-const WHATSAPP_EMPRESA = '41936186432'; // (41) 93618-6432
-// Chave PIX da LigorioTec: CNPJ
-const PIX_CHAVE = '24302178000155';
-const PIX_EXIBIR = '24.302.178/0001-55';
-
-function Pix({ total }) {
+// PIX da empresa (tela "Minha empresa")
+function Pix({ total, e }) {
   const [copiado, setCopiado] = useState(false);
+  const chave = pixParaCopiar(e);
   async function copiar() {
     try {
-      await navigator.clipboard.writeText(PIX_CHAVE);
+      await navigator.clipboard.writeText(chave);
     } catch {
       // navegadores antigos: copia por um campo escondido
       const t = document.createElement('textarea');
-      t.value = PIX_CHAVE;
+      t.value = chave;
       document.body.appendChild(t);
       t.select();
       try { document.execCommand('copy'); } catch {}
@@ -76,12 +75,13 @@ function Pix({ total }) {
     <div className="cli-pix">
       <span className="cli-pix-ic" aria-hidden="true">PIX</span>
       <div className="cli-pix-txt">
-        <small>Chave PIX · CNPJ</small>
-        <b>{PIX_EXIBIR}</b>
+        <small>Chave PIX · {e.pixTipo}</small>
+        <b>{e.pixChave}</b>
+        <small>Favorecido: <strong>{e.razao || e.nome}</strong></small>
         {total > 0 && <small>Valor do orçamento: <strong>R$ {brl(total)}</strong></small>}
       </div>
       <button type="button" className="btn primary cli-pix-btn" onClick={copiar} aria-live="polite">
-        {copiado ? 'Chave copiada ✓' : 'Copiar chave'}
+        {copiado ? 'Chave copiada' : 'Copiar chave'}
       </button>
     </div>
   );
@@ -104,9 +104,10 @@ function Videos({ lista }) {
 }
 
 export default function ClientePagina({ r, token }) {
-  const qr = useQR(r.zap, r.site);
-  // WhatsApp oficial da LigorioTec (brandbook): recebe as aprovações e dúvidas dos clientes
-  const zap = WHATSAPP_EMPRESA;
+  const e = useEmpresa();
+  // o WhatsApp da empresa recebe as aprovações e dúvidas dos clientes
+  const qr = useQR(e.zap, e.site);
+  const temPix = !!String(e.pixChave || '').trim();
   const total = totalDoOrcamento(r);
   // só links https (o servidor já filtra; aqui é a segunda barreira)
   const videos = (r.videos || [])
@@ -130,7 +131,8 @@ export default function ClientePagina({ r, token }) {
 
   const msgAprovar = `Olá! Aprovo o orçamento nº ${num} (${tituloDe(r) || 'equipamento'}), no valor de R$ ${brl(total)}.`;
   const msgDuvida = `Olá! Tenho uma dúvida sobre ${serv ? 'a ordem de serviço' : 'o laudo'}/orçamento nº ${num}.`;
-  const wa = (t) => (zap ? `https://wa.me/55${zap}?text=${encodeURIComponent(t)}` : '');
+  const wa = (t) => linkZap(e, t);
+  const zapRodape = zapVisivel(e);
 
   useEffect(() => {
     window.addEventListener('beforeprint', ajustarFolhas);
@@ -141,15 +143,15 @@ export default function ClientePagina({ r, token }) {
     <div className="cli-pagina">
       <header className="cli-topo">
         <div className="cli-topo-in">
-          <Logo escuro altura={32} />
-          <span className="cli-assin">Tecnologia que conecta.</span>
+          <MarcaEmpresa escuro altura={32} />
+          {e.slogan && <span className="cli-assin">{e.slogan}</span>}
         </div>
       </header>
 
       <main className="cli-main">
         <section className="cli-hero">
-          <span className="marcador">{soOrc ? 'Orçamento' : serv ? 'Ordem de serviço e orçamento' : 'Laudo e orçamento'} nº {num}</span>
-          <h1>Olá{r.cliente ? `, ${r.cliente}` : ''}!</h1>
+          <h1>Olá{r.cliente ? `, ${nomeParaSaudar(r.cliente)}` : ''}!</h1>
+          <p className="cli-num">{soOrc ? 'Orçamento' : serv ? 'Ordem de serviço e orçamento' : 'Laudo e orçamento'} nº <b>{num}</b></p>
           <p className="cli-sub">
             Aqui {partes.length > 1 ? 'estão' : 'está'} {juntar(partes)} {serv ? <>do serviço <b>{tituloDe(r)}</b>, de</> : <>do seu <b>{r.equip || 'equipamento'}</b>,{soOrc ? ' de' : ' inspecionado em'}</>} {fdate(r.data)}.
           </p>
@@ -169,7 +171,7 @@ export default function ClientePagina({ r, token }) {
             <a href="#orcamento">Orçamento</a>
             {vServ.length > 0 && <a href="#videos-servico">Serviço realizado</a>}
             {vSug.length > 0 && <a href="#sugestoes" className="alerta">Sugestões de melhoria</a>}
-            <a href="#pagamento">Pagamento (PIX)</a>
+            {temPix && <a href="#pagamento">Pagamento (PIX)</a>}
             {nfUrl && <a href="#nota-fiscal">Nota fiscal</a>}
           </nav>
         </section>
@@ -198,11 +200,13 @@ export default function ClientePagina({ r, token }) {
           )}
         </section>
 
-        <section id="pagamento" className="cli-sec">
-          <h2><span className="mk" />Pagamento</h2>
-          <p className="cli-pix-dica">Pague por PIX usando o CNPJ da LigorioTec como chave. Depois, envie o comprovante pelo WhatsApp.</p>
-          <Pix total={total} />
-        </section>
+        {temPix && (
+          <section id="pagamento" className="cli-sec">
+            <h2><span className="mk" />Pagamento</h2>
+            <p className="cli-pix-dica">Depois de aprovar, pague por PIX com a chave abaixo. Confira o nome do favorecido no app do banco e envie o comprovante pelo WhatsApp.</p>
+            <Pix total={total} e={e} />
+          </section>
+        )}
         {vServ.length > 0 && (
           <section id="videos-servico" className="cli-sec">
             <h2><span className="mk" />Fotos e vídeos do serviço realizado</h2>
@@ -228,11 +232,12 @@ export default function ClientePagina({ r, token }) {
       </main>
 
       <footer className="cli-rodape">
-        <Logo escuro altura={26} />
+        <MarcaEmpresa escuro altura={26} />
         <p>
-          {r.site && <span>{r.site}</span>}
-          {r.zap && <span>WhatsApp {r.zap}</span>}
+          {e.site && <span>{e.site}</span>}
+          {zapRodape && <span>WhatsApp {zapRodape}</span>}
         </p>
+        <CreditoSistema />
       </footer>
     </div>
   );

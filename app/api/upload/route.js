@@ -22,6 +22,8 @@ export async function POST(req) {
   if (!ehFoto(bytes)) {
     return NextResponse.json({ erro: 'O arquivo enviado não é uma foto (JPG, PNG ou WebP).' }, { status: 415 });
   }
+  // PNG e WebP mantêm o tipo (o logo da empresa pode ter fundo transparente)
+  const tipo = bytes[0] === 0x89 ? { mime: 'image/png', ext: 'png' } : bytes[0] === 0x52 ? { mime: 'image/webp', ext: 'webp' } : { mime: 'image/jpeg', ext: 'jpg' };
 
   // Sem Blob configurado (uso local): guarda a foto dentro do próprio relatório.
   // Na Vercel, o Blob conectado cria BLOB_STORE_ID (login automático por OIDC);
@@ -30,18 +32,18 @@ export async function POST(req) {
   if (!temBlob) {
     if (process.env.VERCEL) {
       return NextResponse.json(
-        { erro: 'Armazenamento de fotos não configurado: conecte o Vercel Blob ao projeto.' },
+        { erro: 'O envio de fotos ainda não está ativo neste sistema. Fale com o suporte.' },
         { status: 500 }
       );
     }
     const b64 = Buffer.from(bytes).toString('base64');
-    return NextResponse.json({ url: `data:image/jpeg;base64,${b64}` });
+    return NextResponse.json({ url: `data:${tipo.mime};base64,${b64}` });
   }
 
   try {
-    const blob = await put(`fotos/${crypto.randomUUID()}.jpg`, Buffer.from(bytes), {
+    const blob = await put(`fotos/${crypto.randomUUID()}.${tipo.ext}`, Buffer.from(bytes), {
       access: 'public',
-      contentType: 'image/jpeg',
+      contentType: tipo.mime,
     });
     return NextResponse.json({ url: blob.url });
   } catch (e) {

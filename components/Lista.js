@@ -224,7 +224,7 @@ export default function Lista({ inicial }) {
                   <button key={k} type="button" aria-pressed={cat === k} onClick={() => setCat(k)}>{t}</button>
                 ))}
               </div>
-              <input id="busca" type="search" placeholder="Buscar por cliente, equipamento, serviço ou nº" value={busca} onChange={(e) => setBusca(e.target.value)} />
+              <input id="busca" type="search" aria-label="Buscar por cliente, equipamento, serviço ou nº" placeholder="Buscar por cliente, equipamento, serviço ou nº" value={busca} onChange={(e) => setBusca(e.target.value)} />
             </div>
             <div className="tabela">
               <table>

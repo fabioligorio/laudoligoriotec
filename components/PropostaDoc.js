@@ -1,7 +1,8 @@
-import { Logo } from './Marca';
+'use client';
+import { MarcaEmpresa, useEmpresa } from './Empresa';
 import { brl, fdate } from '@/lib/format';
 import {
-  blocos, termo, subtotal, totalProposta, validaAte, dataExtenso, numeroProposta, FORNECEDOR, CONTATO, preencherContrato,
+  blocos, termo, subtotal, totalProposta, validaAte, dataExtenso, numeroProposta, fornecedor, contato, preencherContrato,
 } from '@/lib/propostas';
 
 function Item({ t }) {
@@ -41,18 +42,20 @@ export default function PropostaDoc({ p }) {
   const total = totalProposta(p);
   const ate = validaAte(p);
   const condicoes = (p.condicoes || []).filter((c) => c[0] || c[1]);
+  const e = useEmpresa();
+  const local = e.cidade ? `${e.cidade}, ` : '';
   const secoes = (p.secoes || []).filter((s) => s.titulo || String(s.texto || '').replace(/[-#\s]/g, '') || s.imagens?.length);
 
   return (
     <article className="prop-doc">
       <header className="prop-cab">
-        <Logo altura={34} />
+        <MarcaEmpresa altura={34} />
         <span className="prop-num">Proposta comercial nº {numeroProposta(p)}</span>
       </header>
 
       <h1>{p.titulo || 'Proposta comercial'}{p.cliente ? <em> · {p.cliente}</em> : null}</h1>
       <p className="prop-meta">
-        Curitiba, {dataExtenso(p.data)}
+        {local}{dataExtenso(p.data)}
         {ate && <> · válida até {fdate(ate)}</>}
       </p>
 
@@ -60,9 +63,9 @@ export default function PropostaDoc({ p }) {
 
       <dl className="prop-info">
         {p.cliente && <div><dt>Cliente</dt><dd>{p.cliente}{p.responsavel ? ` · A/C ${p.responsavel}` : ''}</dd></div>}
-        <div><dt>Fornecedor</dt><dd>{FORNECEDOR}</dd></div>
+        <div><dt>Fornecedor</dt><dd>{fornecedor(e)}{e.documento ? ` · ${e.documento}` : ''}</dd></div>
         {p.objeto && <div><dt>Objeto</dt><dd>{p.objeto}</dd></div>}
-        <div><dt>Contato</dt><dd>{CONTATO}</dd></div>
+        <div><dt>Contato</dt><dd>{contato(e)}</dd></div>
       </dl>
 
       {secoes.map((s, i) => (
@@ -151,6 +154,7 @@ const quando = (iso) => new Date(iso).toLocaleString('pt-BR', { dateStyle: 'shor
 // Contrato de prestação de serviços, logo depois da proposta (página nova no PDF)
 export function Contrato({ p }) {
   const c = p.aprovacao?.contratante;
+  const e = useEmpresa();
   return (
     <section id="contrato" className="prop-contrato">
       <header className="prop-cab">
@@ -158,12 +162,12 @@ export function Contrato({ p }) {
       </header>
       <h1>Contrato de Prestação de Serviços{p.titulo ? <em> · {p.titulo}</em> : null}</h1>
       <div className="prop-contrato-txt"><Blocos texto={preencherContrato(p)} /></div>
-      <p className="prop-local">Curitiba, {p.aprovacao?.em ? dataExtenso(p.aprovacao.em.slice(0, 10)) : '____ de ______________ de ______'}.</p>
+      <p className="prop-local">{e.cidade ? `${e.cidade}, ` : ''}{p.aprovacao?.em ? dataExtenso(p.aprovacao.em.slice(0, 10)) : '____ de ______________ de ______'}.</p>
       <div className="prop-assinaturas">
         <div>
           {p.aprovacao ? (
             <p className="prop-aprovada">
-              <b>✓ Aceito eletronicamente</b>
+              <b>Aceito eletronicamente</b>
               <span>{c?.responsavel || p.aprovacao.nome}{c?.cpf ? `, CPF ${c.cpf}` : ''}, em {quando(p.aprovacao.em)}</span>
             </p>
           ) : <span className="linha" />}
@@ -171,7 +175,7 @@ export function Contrato({ p }) {
         </div>
         <div>
           <span className="linha" />
-          <span className="rot">CONTRATADA · LigorioTec · Fábio de Ligorio</span>
+          <span className="rot">CONTRATADA · {[e.nome, e.responsavel].filter(Boolean).join(' · ')}</span>
         </div>
       </div>
     </section>

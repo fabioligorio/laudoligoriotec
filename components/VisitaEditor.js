@@ -1,9 +1,10 @@
 'use client';
+import { useEmpresa } from './Empresa';
 import { useEffect, useState } from 'react';
 import { EQUIPAMENTOS } from '@/lib/visitas';
 
 const VAZIO = {
-  nome: '', whatsapp: '', endereco: '', bairro: '', cidade: 'Curitiba',
+  nome: '', whatsapp: '', endereco: '', bairro: '', cidade: '',
   equipamento: 'Portão eletrônico', marca: '', problema: '', agendaDia: '', agendaHora: '', taxa: '', obs: '',
 };
 
@@ -18,7 +19,8 @@ function mascara(v) {
 // Janela para criar ou editar uma solicitação de visita (uso interno)
 export default function VisitaEditor({ inicial, fechar, salvo }) {
   const editando = !!inicial?.id;
-  const [f, setF] = useState(() => ({ ...VAZIO, ...(inicial || {}) }));
+  const e = useEmpresa();
+  const [f, setF] = useState(() => ({ ...VAZIO, cidade: e.cidade || '', ...(inicial || {}) }));
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState('');
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: k === 'whatsapp' ? mascara(e.target.value) : e.target.value }));

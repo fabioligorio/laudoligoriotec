@@ -57,7 +57,8 @@ export function Linhas({ id, linhas, onChange, dinheiro, phA, phB, rotuloAdd }) 
 }
 
 // Comprime a foto no navegador e envia para o servidor
-export async function comprimir(arquivo, max = 1000) {
+// png: mantém a transparência (usado no logo da empresa)
+export async function comprimir(arquivo, max = 1000, png = false) {
   const url = URL.createObjectURL(arquivo);
   try {
     const img = await new Promise((ok, erro) => {
@@ -72,10 +73,12 @@ export async function comprimir(arquivo, max = 1000) {
     c.height = Math.round(img.height * sc);
     const ctx = c.getContext('2d');
     // fundo branco: imagens PNG com transparência não ficam pretas no JPEG
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(0, 0, c.width, c.height);
+    if (!png) {
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, c.width, c.height);
+    }
     ctx.drawImage(img, 0, 0, c.width, c.height);
-    return await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.85));
+    return await new Promise((ok) => (png ? c.toBlob(ok, 'image/png') : c.toBlob(ok, 'image/jpeg', 0.85)));
   } finally {
     URL.revokeObjectURL(url);
   }

@@ -38,17 +38,14 @@ export default function ModeloEditor({ inicial }) {
 
       <div className="modelo">
         <p className="hint" style={{ fontSize: 14 }}>
-          Técnico, site, WhatsApp, desenho e títulos entram sozinhos em todo relatório novo. Os outros textos só entram quando você clica em Preencher com o modelo dentro do relatório. Relatórios que já existem não mudam.
+          Técnico, desenho e títulos entram sozinhos em todo relatório novo. Os outros textos só entram quando você clica em Preencher com o modelo dentro do relatório. Relatórios que já existem não mudam.
         </p>
 
         <section className="bloco">
           <fieldset>
-            <legend>Empresa</legend>
-            <Texto id="m-tecnico" rotulo="Técnico responsável" valor={m.tecnico} onChange={(v) => set('tecnico', v)} />
-            <div className="row">
-              <Texto id="m-site" rotulo="Site" valor={m.site} onChange={(v) => set('site', v)} />
-              <Texto id="m-zap" rotulo="WhatsApp" valor={m.zap} onChange={(v) => set('zap', v)} />
-            </div>
+            <legend>Responsável</legend>
+            <Texto id="m-tecnico" rotulo="Técnico responsável" dica="entra em toda ordem nova" valor={m.tecnico} onChange={(v) => set('tecnico', v)} />
+            <p className="hint">Logo, WhatsApp, site, CNPJ e PIX ficam em <a href="/empresa">Minha empresa</a>.</p>
           </fieldset>
         </section>
 

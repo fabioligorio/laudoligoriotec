@@ -5,7 +5,9 @@ const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : use
 import QRCode from 'qrcode';
 import { ajustarFolhas } from '@/lib/impressao';
 import * as I from './Icones';
-import { Logo, Simbolo } from './Marca';
+import { Simbolo } from './Marca';
+import { MarcaEmpresa, useEmpresa } from './Empresa';
+import { identificacao, usaLogoLigorio, zapVisivel } from '@/lib/empresa';
 import { brl, fdate, numero, tituloDe, itensDoOrcamento, totalDoOrcamento, linhas, itens, paragrafos, pecasDe, qtdDe, subtotalDe } from '@/lib/format';
 
 /* QR que abre conversa no WhatsApp da empresa */
@@ -29,7 +31,7 @@ function Cabecalho({ r, qr, titulo, umaLinha, rotNum, rotData }) {
     <>
       <div className="pg-top"><i /><b /></div>
       <div className="hd">
-        <Logo altura={34} />
+        <MarcaEmpresa altura={34} />
         <div className="vr" />
         <h2 className={umaLinha ? 'one' : ''}>{titulo}</h2>
         <div className="meta">
@@ -60,16 +62,27 @@ function Assinaturas({ r }) {
   );
 }
 
-function Rodape({ r }) {
+// Rodapé com os dados da empresa (tela "Minha empresa") e a linha de identificação de quem emite
+function Rodape() {
+  const e = useEmpresa();
+  const zap = zapVisivel(e);
+  const temFrase = e.slogan || e.atividade;
+  const id = identificacao(e);
   return (
     <>
       <div className="foot">
-        <div className="it"><I.Globo /><span>{r.site}</span></div>
-        <div className="vs" />
-        <div className="it"><I.Telefone /><span>{r.zap}<br /><em>(WhatsApp)</em></span></div>
-        <div className="vs" />
-        <div className="it"><Simbolo tamanho={26} /><span><b>Tecnologia que conecta.</b><br /><em>Assistência técnica especializada</em></span></div>
+        {e.site && <div className="it"><I.Globo /><span>{e.site}</span></div>}
+        {e.site && zap && <div className="vs" />}
+        {zap && <div className="it"><I.Telefone /><span>{zap}<br /><em>(WhatsApp)</em></span></div>}
+        {temFrase && <div className="vs" />}
+        {temFrase && (
+          <div className="it">
+            {usaLogoLigorio(e) && <Simbolo tamanho={26} />}
+            <span>{e.slogan && <b>{e.slogan}</b>}{e.slogan && e.atividade && <br />}{e.atividade && <em>{e.atividade}</em>}</span>
+          </div>
+        )}
       </div>
+      {id && <p className="foot-id">{id}</p>}
       <div className="pg-bot"><i /><b /></div>
     </>
   );
@@ -142,7 +155,7 @@ function OrdemServico({ r, qr }) {
       </div>
 
       <Assinaturas r={r} />
-      <Rodape r={r} />
+      <Rodape />
     </div>
   );
 }
@@ -207,7 +220,7 @@ export function Laudo({ r, qr }) {
       </div>
 
       <Assinaturas r={r} />
-      <Rodape r={r} />
+      <Rodape />
     </div>
   );
 }
@@ -270,8 +283,8 @@ export function Orcamento({ r, qr }) {
       {pecas.length === 1 && (
         <div className="card" style={{ padding: '10px 12px', marginTop: 12 }}>
           <div className="lab good"><I.Visto cor="#0A7A43" />{r.tNew}</div>
-          <div className="newp">
-            <div className="im">{pecas[0].foto ? <img src={pecas[0].foto} alt="" /> : 'sem foto'}</div>
+          <div className={'newp' + (pecas[0].foto ? '' : ' sem-foto')}>
+            {pecas[0].foto && <div className="im"><img src={pecas[0].foto} alt="" /></div>}
             <div>
               <p>{serv ? 'Material:' : 'Peça:'}</p>
               <p className="pn">{pecas[0].nome}</p>
@@ -289,7 +302,7 @@ export function Orcamento({ r, qr }) {
           <div className="plist">
             {pecas.map((p, i) => (
               <div className="pr" key={i}>
-                <div className="im">{p.foto ? <img src={p.foto} alt="" /> : 'sem foto'}</div>
+                <div className={'im' + (p.foto ? '' : ' vazio')}>{p.foto && <img src={p.foto} alt="" />}</div>
                 <div className="pn">{p.nome}</div>
                 <div className="pq">{qtdDe(p)} × R$ {brl(p.valor)}</div>
                 <div className="pv">R$ {brl(subtotalDe(p))}</div>
@@ -333,7 +346,7 @@ export function Orcamento({ r, qr }) {
       )}
 
       <Assinaturas r={r} />
-      <Rodape r={r} />
+      <Rodape />
     </div>
   );
 }
@@ -365,7 +378,8 @@ export function Escala({ children }) {
 }
 
 export function Folhas({ r }) {
-  const qr = useQR(r.zap, r.site);
+  const e = useEmpresa();
+  const qr = useQR(e.zap, e.site);
   const soOrc = r.tipo === 'orcamento';
   // Ctrl+P também ajusta as folhas para caberem na página
   useEffect(() => {

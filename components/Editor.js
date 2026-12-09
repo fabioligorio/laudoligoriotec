@@ -285,13 +285,9 @@ export default function Editor({ inicial }) {
                   )}
                 </fieldset>
                 <fieldset>
-                  <legend>Empresa</legend>
+                  <legend>Responsável</legend>
                   <Texto id="tecnico" rotulo="Técnico responsável" valor={r.tecnico} onChange={(v) => set('tecnico', v)} />
-                  <div className="row">
-                    <Texto id="site" rotulo="Site" valor={r.site} onChange={(v) => set('site', v)} />
-                    <Texto id="zap" rotulo="WhatsApp" valor={r.zap} onChange={(v) => set('zap', v)} />
-                  </div>
-                  <p className="hint">Esses dados vêm do modelo. Mudar aqui altera só este relatório.</p>
+                  <p className="hint">Logo, WhatsApp, site e CNPJ da folha vêm de <a href="/empresa">Minha empresa</a>.</p>
                 </fieldset>
               </div>
 

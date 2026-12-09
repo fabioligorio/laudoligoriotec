@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { listarRelatorios, lerRelatorio, gravarRelatorio, lerModelo, lerVisita, gravarVisita } from '@/lib/store';
 import { novoRelatorio, relatorioExemplo, hojeISO } from '@/lib/defaults';
 import { semLogin } from '@/lib/sessao';
+import { empresaAtual } from '@/lib/empresaServidor';
 import { SERVICO_GERAL } from '@/lib/visitas';
 
 export const dynamic = 'force-dynamic';
@@ -40,7 +41,9 @@ export async function POST(req) {
         notaFiscal: null,
       };
     } else {
-      r = novoRelatorio(await lerModelo(), body.tipo, body.categoria);
+      const [m, e] = await Promise.all([lerModelo(), empresaAtual()]);
+      // sem técnico no modelo, entra o responsável da empresa
+      r = novoRelatorio({ ...(m || {}), tecnico: m?.tecnico || e.responsavel }, body.tipo, body.categoria);
       // a partir de uma solicitação de visita: já traz o cliente, o equipamento (ou serviço), o local e o problema
       if (body.deVisita) {
         const v = await lerVisita(body.deVisita);

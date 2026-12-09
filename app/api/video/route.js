@@ -15,7 +15,7 @@ async function logado(req) {
 export async function POST(req) {
   if (!process.env.BLOB_READ_WRITE_TOKEN) {
     return NextResponse.json(
-      { erro: 'Envio de vídeos só funciona na versão online (precisa do Vercel Blob).' },
+      { erro: 'O envio de vídeos só funciona na versão online do sistema. Aqui, cole um link do YouTube.' },
       { status: 400 }
     );
   }

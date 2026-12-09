@@ -1,7 +1,8 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { upload } from '@vercel/blob/client';
-import { numero, doQue } from '@/lib/format';
+import { numero, doQue, nomeParaSaudar } from '@/lib/format';
+import { useEmpresa } from './Empresa';
 import { comprimir } from './Campos';
 
 // Aba "Cliente" do editor: link para o cliente e as fotos e vídeos do serviço.
@@ -16,6 +17,7 @@ const FASES = [
 ];
 
 export default function AbaCliente({ r, set, setR }) {
+  const empresa = useEmpresa();
   const [ocupado, setOcupado] = useState('');
   const [erro, setErro] = useState('');
   const [copiado, setCopiado] = useState(false);
@@ -57,8 +59,8 @@ export default function AbaCliente({ r, set, setR }) {
   }
 
   const texto =
-    `Olá${r.cliente ? ', ' + r.cliente : ''}! Aqui estão ${r.tipo === 'orcamento' ? 'o orçamento' : r.categoria === 'servico' ? 'a ordem de serviço, o orçamento' : 'o laudo técnico, o orçamento'}` +
-    `${videos.length ? ' e as fotos e vídeos' : ''} ${doQue(r)} (nº ${numero(r)}):\n${url}\n\nLigorioTec · Tecnologia que conecta.`;
+    `Olá${r.cliente ? ', ' + nomeParaSaudar(r.cliente) : ''}! Aqui estão ${r.tipo === 'orcamento' ? 'o orçamento' : r.categoria === 'servico' ? 'a ordem de serviço, o orçamento' : 'o laudo técnico, o orçamento'}` +
+    `${videos.length ? ' e as fotos e vídeos' : ''} ${doQue(r)} (nº ${numero(r)}):\n${url}\n\n${[empresa.nome, empresa.slogan].filter(Boolean).join(' · ')}`;
   const whats = `https://wa.me/?text=${encodeURIComponent(texto)}`;
 
   async function enviarVideo(e, fase) {
@@ -269,8 +271,7 @@ export default function AbaCliente({ r, set, setR }) {
         </fieldset>
       ))}
       <p className="hint">
-        Fotos e vídeos enviados ocupam o armazenamento grátis da Vercel (1 GB no total). As fotos são reduzidas
-        automaticamente (cerca de 150 KB cada). Para vídeos longos, prefira
+        As fotos são reduzidas automaticamente (cerca de 150 KB cada) para o link abrir rápido no celular do cliente. Para vídeos longos, prefira
         subir no YouTube como "não listado" e colar o link.
       </p>
 

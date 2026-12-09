@@ -91,7 +91,7 @@ export default function Clientes({ inicial }) {
           </div>
         ) : (
           <>
-            <input type="search" placeholder="Buscar por nome ou WhatsApp" value={busca} onChange={(e) => setBusca(e.target.value)} />
+            <input type="search" aria-label="Buscar por nome ou WhatsApp" placeholder="Buscar por nome ou WhatsApp" value={busca} onChange={(e) => setBusca(e.target.value)} />
             <div className="cl-lista">
               {lista.map((c) => (
                 <Link key={c.id} href={`/clientes/${c.id}`} className="cl-card">

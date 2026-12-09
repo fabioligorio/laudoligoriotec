@@ -172,7 +172,7 @@ export default function Propostas({ inicial }) {
                   <button key={k} type="button" aria-pressed={filtro === k} onClick={() => setFiltro(k)}>{t} ({conta(k)})</button>
                 ))}
               </div>
-              <input type="search" placeholder="Buscar por cliente, projeto ou nº" value={busca} onChange={(e) => setBusca(e.target.value)} />
+              <input type="search" aria-label="Buscar por cliente, projeto ou nº" placeholder="Buscar por cliente, projeto ou nº" value={busca} onChange={(e) => setBusca(e.target.value)} />
             </div>
             <div className="fin-itens">
               <div className="fin-linha prop-linha cab so-desktop" aria-hidden="true">

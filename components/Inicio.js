@@ -4,6 +4,8 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { brl } from '@/lib/format';
 import Menu from './Menu';
+import { useEmpresa } from './Empresa';
+import { apresentacao } from '@/lib/empresa';
 
 // "visitas", "visitas e propostas", "laudos, visitas e propostas"
 const lista = (xs) => (xs.length <= 1 ? xs[0] || 'parte dos dados' : `${xs.slice(0, -1).join(', ')} e ${xs[xs.length - 1]}`);
@@ -66,10 +68,10 @@ function diaDaVisita(iso, agora) {
 const noMeio = (s) => (/^[A-ZÀ-Ú][a-zà-ú]/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s);
 
 // Mensagem pronta do lembrete. O link do cliente só entra se estiver ativo.
-function mensagemLembrete(it, origem, agora) {
+function mensagemLembrete(it, origem, agora, empresa) {
   const a = it.acao;
   // nome inteiro: aqui o cliente costuma ser uma empresa ou condomínio
-  const ola = `Olá${it.nome ? `, ${String(it.nome).trim()}` : ''}! Aqui é da LigorioTec.`;
+  const ola = `Olá${it.nome ? `, ${String(it.nome).trim()}` : ''}! ${apresentacao(empresa)}`;
   const num = a.num ? ` (nº ${a.num})` : '';
   if (a.tipo === 'laudo') {
     const link = a.token && origem ? `\n${origem}/c/${a.token}` : '';
@@ -109,6 +111,7 @@ const IconeBusca = () => (
 
 // Próximas visitas: para onde você vai, com mapa e conversa a um toque
 function Proximas({ itens, total, agora, feita, estado }) {
+  const empresa = useEmpresa();
   if (!itens.length) return null;
   return (
     <section className="proximas" aria-labelledby="h-proximas">
@@ -138,7 +141,7 @@ function Proximas({ itens, total, agora, feita, estado }) {
                 </a>
               )}
               {v.zap && (
-                <a className="fila-acao" href={`${v.zap}?text=${encodeURIComponent(`Olá, ${primeiroNome(v.nome)}! Aqui é da LigorioTec, sobre a visita técnica.`)}`} target="_blank" rel="noopener" aria-label={`Conversar com ${v.nome} pelo WhatsApp (abre fora do sistema)`}>
+                <a className="fila-acao" href={`${v.zap}?text=${encodeURIComponent(`Olá, ${primeiroNome(v.nome)}! ${apresentacao(empresa).replace(/\.$/, '')}, sobre a visita técnica.`)}`} target="_blank" rel="noopener" aria-label={`Conversar com ${v.nome} pelo WhatsApp (abre fora do sistema)`}>
                   <IconeConversa />Conversar
                 </a>
               )}
@@ -156,6 +159,7 @@ function Proximas({ itens, total, agora, feita, estado }) {
 
 // Botões ao lado de um item da fila
 function Acoes({ it, origem, agora, estado, lembrar, desfazer, adiar }) {
+  const empresa = useEmpresa();
   const a = it.acao;
   if (!a) return null;
   const nome = it.nome || 'o cliente';
@@ -163,7 +167,7 @@ function Acoes({ it, origem, agora, estado, lembrar, desfazer, adiar }) {
   const aviso = st.erro && <span className="fila-erro" role="status">{st.erro}</span>;
 
   if (a.tipo === 'visita') {
-    const msg = `Olá${it.nome ? `, ${primeiroNome(it.nome)}` : ''}! Aqui é da LigorioTec, sobre a visita técnica que você pediu.`;
+    const msg = `Olá${it.nome ? `, ${primeiroNome(it.nome)}` : ''}! ${apresentacao(empresa).replace(/\.$/, '')}, sobre a visita técnica que você pediu.`;
     return (
       <div className="fila-acoes">
         {a.zap && (
@@ -192,7 +196,7 @@ function Acoes({ it, origem, agora, estado, lembrar, desfazer, adiar }) {
     );
   }
 
-  const texto = encodeURIComponent(mensagemLembrete(it, origem, agora));
+  const texto = encodeURIComponent(mensagemLembrete(it, origem, agora, empresa));
   // sem telefone (laudo sem cliente cadastrado nem visita): o WhatsApp abre para você escolher a conversa
   const href = a.zap ? `${a.zap}?text=${texto}` : `https://wa.me/?text=${texto}`;
   return (
@@ -295,6 +299,7 @@ function termosDe(q) {
 }
 
 function Resultados({ termo, busca }) {
+  const empresa = useEmpresa();
   const termos = termosDe(termo);
   const achados = busca.filter((b) => casa(b, termos));
   const mostrar = achados.slice(0, 12);
@@ -317,7 +322,7 @@ function Resultados({ termo, busca }) {
               {(b.zap || b.endereco) && (
                 <div className="fila-acoes">
                   {b.zap && (
-                    <a className="fila-acao" href={`${b.zap}?text=${encodeURIComponent(`Olá${b.nome ? `, ${primeiroNome(b.nome)}` : ''}! Aqui é da LigorioTec.`)}`} target="_blank" rel="noopener" aria-label={`Conversar com ${b.nome || 'o cliente'} pelo WhatsApp (abre fora do sistema)`}>
+                    <a className="fila-acao" href={`${b.zap}?text=${encodeURIComponent(`Olá${b.nome ? `, ${primeiroNome(b.nome)}` : ''}! ${apresentacao(empresa)}`)}`} target="_blank" rel="noopener" aria-label={`Conversar com ${b.nome || 'o cliente'} pelo WhatsApp (abre fora do sistema)`}>
                       <IconeConversa />Conversar
                     </a>
                   )}

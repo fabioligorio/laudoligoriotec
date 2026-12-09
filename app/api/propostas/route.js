@@ -5,6 +5,7 @@ import { novaProposta, resumoProposta, limparProposta } from '@/lib/propostas';
 import { ehFoto } from '@/lib/seguranca';
 import { propostaExemplo } from '@/lib/propostaExemplo';
 import { semLogin } from '@/lib/sessao';
+import { empresaAtual } from '@/lib/empresaServidor';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -38,11 +39,12 @@ export async function POST(req) {
   const negado = await semLogin();
   if (negado) return negado;
   const body = await req.json().catch(() => ({}));
+  const e = await empresaAtual();
   let p;
   if (body.importar && typeof body.importar === 'object') {
     // arquivo .json com uma proposta pronta (aceita { proposta: {...} } ou a proposta direto)
     const dados = body.importar.proposta || body.importar;
-    p = { ...novaProposta(), ...limparProposta(dados) };
+    p = { ...novaProposta(e), ...limparProposta(dados) };
     try {
       await guardarImagens(p);
     } catch (e) {
@@ -50,11 +52,11 @@ export async function POST(req) {
       return NextResponse.json({ erro: 'Não foi possível gravar as imagens da proposta. Tente de novo.' }, { status: 500 });
     }
   } else if (body.exemplo) {
-    p = propostaExemplo();
+    p = propostaExemplo(e);
   } else if (body.duplicarDe) {
     const origem = await lerProposta(body.duplicarDe);
     if (!origem) return NextResponse.json({ erro: 'Proposta de origem não encontrada.' }, { status: 404 });
-    const base = novaProposta();
+    const base = novaProposta(e);
     p = {
       ...structuredClone(origem),
       id: base.id, status: 'rascunho', num: '', data: base.data,
@@ -62,7 +64,7 @@ export async function POST(req) {
       criadoEm: base.criadoEm, atualizadoEm: base.atualizadoEm,
     };
   } else {
-    p = novaProposta();
+    p = novaProposta(e);
   }
   // número em sequência no dia: P-20261125-1, P-20261125-2…
   if (!p.num) {

@@ -1,9 +1,11 @@
 'use client';
 import { useState } from 'react';
 import PropostaDoc, { FolhasProposta } from './PropostaDoc';
-import { Logo } from './Marca';
+import { MarcaEmpresa, useEmpresa } from './Empresa';
+import { CreditoSistema } from './Credito';
+import { linkZap, zapVisivel } from '@/lib/empresa';
 import { brl, fdate } from '@/lib/format';
-import { totalProposta, validaAte, vencida, numeroProposta, WHATSAPP_EMPRESA } from '@/lib/propostas';
+import { totalProposta, validaAte, vencida, numeroProposta } from '@/lib/propostas';
 
 // 00.000.000/0000-00 ou 000.000.000-00
 function mascaraDoc(v) {
@@ -24,7 +26,8 @@ export default function PropostaCliente({ p: inicial, token }) {
   const num = numeroProposta(p);
   const total = totalProposta(p);
   const venceu = vencida(p);
-  const zap = (t) => `https://wa.me/55${WHATSAPP_EMPRESA}?text=${encodeURIComponent(t)}`;
+  const e = useEmpresa();
+  const zap = (t) => linkZap(e, t);
   const assunto = `${p.titulo || 'proposta'}${p.cliente ? ` (${p.cliente})` : ''}`;
 
   async function aprovar(e) {
@@ -60,8 +63,8 @@ export default function PropostaCliente({ p: inicial, token }) {
     <div className="cli-pagina prop-pagina">
       <header className="cli-topo no-print">
         <div className="cli-topo-in">
-          <Logo escuro altura={32} />
-          <span className="cli-assin">Tecnologia que conecta.</span>
+          <MarcaEmpresa escuro altura={32} e={e} />
+          {e.slogan && <span className="cli-assin">{e.slogan}</span>}
         </div>
       </header>
 
@@ -149,11 +152,12 @@ export default function PropostaCliente({ p: inicial, token }) {
       </main>
 
       <footer className="cli-rodape no-print">
-        <Logo escuro altura={26} />
+        <MarcaEmpresa escuro altura={26} e={e} />
         <p>
-          <span>www.ligoriotec.com.br</span>
-          <span>WhatsApp (41) 93618-6432</span>
+          {e.site && <span>{e.site}</span>}
+          {zapVisivel(e) && <span>WhatsApp {zapVisivel(e)}</span>}
         </p>
+        <CreditoSistema />
       </footer>
     </div>
   );

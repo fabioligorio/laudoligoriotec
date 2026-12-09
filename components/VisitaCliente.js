@@ -1,10 +1,11 @@
 'use client';
 import { useState } from 'react';
-import { Logo } from './Marca';
+import { MarcaEmpresa, useEmpresa } from './Empresa';
+import { CreditoSistema } from './Credito';
+import { linkZap, zapVisivel } from '@/lib/empresa';
 import { fdate } from '@/lib/format';
 import { textoAgenda } from '@/lib/visitas';
 
-const WHATSAPP_EMPRESA = '41936186432'; // (41) 93618-6432
 
 export default function VisitaCliente({ v, token }) {
   const [confirmado, setConfirmado] = useState(v.confirmadoEm);
@@ -16,7 +17,8 @@ export default function VisitaCliente({ v, token }) {
   const cancelada = v.status === 'cancelada';
   const feita = v.status === 'realizada';
 
-  const zap = (t) => `https://wa.me/55${WHATSAPP_EMPRESA}?text=${encodeURIComponent(t)}`;
+  const e = useEmpresa();
+  const zap = (t) => linkZap(e, t);
   const msgRemarcar = `Olá! Sou ${v.nome}. Preciso remarcar a visita técnica${agenda ? ` de ${agenda}` : ''}.`;
   const msgDuvida = `Olá! Sou ${v.nome}, tenho uma dúvida sobre a visita técnica${agenda ? ` de ${agenda}` : ''}.`;
 
@@ -43,8 +45,8 @@ export default function VisitaCliente({ v, token }) {
     <div className="cli-pagina">
       <header className="cli-topo">
         <div className="cli-topo-in">
-          <Logo escuro altura={32} />
-          <span className="cli-assin">Tecnologia que conecta.</span>
+          <MarcaEmpresa escuro altura={32} e={e} />
+          {e.slogan && <span className="cli-assin">{e.slogan}</span>}
         </div>
       </header>
 
@@ -70,7 +72,7 @@ export default function VisitaCliente({ v, token }) {
           </b>
           {cancelada && <span className="vc-selo cancel">Cancelada</span>}
           {!cancelada && agenda && confirmado && <span className="vc-selo ok">✓ Visita confirmada</span>}
-          {!cancelada && !agenda && <span className="vc-selo">A confirmar pela LigorioTec</span>}
+          {!cancelada && !agenda && <span className="vc-selo">A confirmar pela {e.nome}</span>}
         </section>
 
         <section className="vc-dados">
@@ -99,11 +101,12 @@ export default function VisitaCliente({ v, token }) {
       </main>
 
       <footer className="cli-rodape">
-        <Logo escuro altura={26} />
+        <MarcaEmpresa escuro altura={26} e={e} />
         <p>
-          <span>www.ligoriotec.com.br</span>
-          <span>WhatsApp (41) 93618-6432</span>
+          {e.site && <span>{e.site}</span>}
+          {zapVisivel(e) && <span>WhatsApp {zapVisivel(e)}</span>}
         </p>
+        <CreditoSistema />
       </footer>
     </div>
   );

@@ -1,13 +1,14 @@
 'use client';
 import { useState } from 'react';
-import { Logo } from './Marca';
+import { MarcaEmpresa, useEmpresa } from './Empresa';
+import { CreditoSistema } from './Credito';
+import { linkZap, zapVisivel } from '@/lib/empresa';
 import { EQUIPAMENTOS, PERIODOS_VISITA } from '@/lib/visitas';
 import { fdate } from '@/lib/format';
 
-const WHATSAPP_EMPRESA = '41936186432'; // (41) 93618-6432
 
 const VAZIO = {
-  nome: '', whatsapp: '', endereco: '', bairro: '', cidade: 'Curitiba',
+  nome: '', whatsapp: '', endereco: '', bairro: '', cidade: '',
   equipamento: '', marca: '', problema: '', dia: '', periodo: 'Qualquer horário', site: '',
 };
 
@@ -27,7 +28,9 @@ const amanha = () => {
 };
 
 export default function VisitaForm() {
-  const [f, setF] = useState(VAZIO);
+  const e = useEmpresa();
+  const vazio = { ...VAZIO, cidade: e.cidade || '' }; // a cidade da empresa já vem preenchida
+  const [f, setF] = useState(vazio);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState('');
   const [enviado, setEnviado] = useState(null);
@@ -69,8 +72,8 @@ export default function VisitaForm() {
     <div className="cli-pagina">
       <header className="cli-topo">
         <div className="cli-topo-in">
-          <Logo escuro altura={32} />
-          <span className="cli-assin">Tecnologia que conecta.</span>
+          <MarcaEmpresa escuro altura={32} e={e} />
+          {e.slogan && <span className="cli-assin">{e.slogan}</span>}
         </div>
       </header>
 
@@ -84,10 +87,10 @@ export default function VisitaForm() {
               Recebemos o seu pedido de visita técnica. Vamos falar com você pelo WhatsApp <b>{enviado.whatsapp}</b> para combinar o dia e o horário.
             </p>
             <div className="cli-acoes">
-              <a className="btn primary" href={`https://wa.me/55${WHATSAPP_EMPRESA}?text=${encodeURIComponent(msgZap(enviado))}`} target="_blank" rel="noopener">
+              <a className="btn primary" href={linkZap(e, msgZap(enviado))} target="_blank" rel="noopener">
                 Avisar pelo WhatsApp
               </a>
-              <button type="button" className="btn" onClick={() => { setF(VAZIO); setEnviado(null); }}>Fazer outro pedido</button>
+              <button type="button" className="btn" onClick={() => { setF(vazio); setEnviado(null); }}>Fazer outro pedido</button>
             </div>
           </section>
         ) : (
@@ -96,7 +99,7 @@ export default function VisitaForm() {
               <span className="marcador">Visita técnica de avaliação</span>
               <h1>Solicite uma visita</h1>
               <p className="cli-sub">
-                Preencha os dados abaixo. Um técnico da LigorioTec vai até você avaliar o equipamento ou o serviço e depois enviamos o diagnóstico e o orçamento.
+                Preencha os dados abaixo. Um técnico da {e.nome} vai até você avaliar o equipamento ou o serviço e depois enviamos o diagnóstico e o orçamento.
               </p>
             </section>
 
@@ -174,11 +177,12 @@ export default function VisitaForm() {
       </main>
 
       <footer className="cli-rodape">
-        <Logo escuro altura={26} />
+        <MarcaEmpresa escuro altura={26} e={e} />
         <p>
-          <span>www.ligoriotec.com.br</span>
-          <span>WhatsApp (41) 93618-6432</span>
+          {e.site && <span>{e.site}</span>}
+          {zapVisivel(e) && <span>WhatsApp {zapVisivel(e)}</span>}
         </p>
+        <CreditoSistema />
       </footer>
     </div>
   );

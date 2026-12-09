@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Menu from './Menu';
+import { useEmpresa } from './Empresa';
+import { apresentacao } from '@/lib/empresa';
 import { brl, fdate } from '@/lib/format';
 import { STATUS } from '@/lib/status';
 import { STATUS_VISITA } from '@/lib/visitas';
@@ -29,6 +31,7 @@ function mascara(v) {
 }
 
 export default function ClienteDetalhe({ inicial }) {
+  const empresa = useEmpresa();
   const router = useRouter();
   const [d, setD] = useState(inicial);
   const [editando, setEditando] = useState(null);
@@ -44,7 +47,7 @@ export default function ClienteDetalhe({ inicial }) {
   const link = `${origem}/cliente/${c.token}`;
   const zap = zapDoCliente(c.whatsapp);
   const nome1 = String(c.nome).split(' ')[0];
-  const msg = `Olá, ${nome1}! Aqui é o Fábio, da LigorioTec. Neste link você acompanha todas as suas visitas, laudos, orçamentos e propostas com a gente: ${link}`;
+  const msg = `Olá, ${nome1}! ${apresentacao(empresa, true)} Neste link você acompanha todas as suas visitas, laudos, orçamentos e propostas com a gente: ${link}`;
 
   async function enviar(corpo) {
     setErro('');
@@ -196,7 +199,7 @@ export default function ClienteDetalhe({ inicial }) {
 
         <section className="cl-bloco">
           <div className="cl-bloco-topo"><h3>Ligar outro atendimento</h3></div>
-          <input type="search" placeholder="Busque pelo nome que está no laudo, na visita ou na proposta" value={busca} onChange={(e) => setBusca(e.target.value)} />
+          <input type="search" aria-label="Busque pelo nome que está no laudo, na visita ou na proposta" placeholder="Busque pelo nome que está no laudo, na visita ou na proposta" value={busca} onChange={(e) => setBusca(e.target.value)} />
           {q.length >= 2 && achados.length === 0 && <p className="hint">Nada encontrado entre os atendimentos que ainda não têm cliente.</p>}
           {achados.map((i) => (
             <div key={i.tipo + i.id} className="cl-item">

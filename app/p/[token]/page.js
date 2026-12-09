@@ -1,15 +1,17 @@
 import PropostaCliente from '@/components/PropostaCliente';
 import { propostaPorToken } from '@/lib/store';
 import { propostaParaCliente, numeroProposta } from '@/lib/propostas';
-import { Logo } from '@/components/Marca';
+import { MarcaEmpresa } from '@/components/Empresa';
+import { empresaAtual } from '@/lib/empresaServidor';
+import { linkZap, zapVisivel } from '@/lib/empresa';
 
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ params }) {
   params = await params;
-  const p = await propostaPorToken(params.token);
+  const [p, e] = await Promise.all([propostaPorToken(params.token), empresaAtual()]);
   return {
-    title: { absolute: p ? `Proposta ${numeroProposta(p)} · LigorioTec` : 'LigorioTec' },
+    title: { absolute: p ? `Proposta ${numeroProposta(p)} · ${e.nome}` : e.nome },
     robots: { index: false, follow: false },
   };
 }
@@ -17,15 +19,16 @@ export async function generateMetadata({ params }) {
 // Página pública da proposta, aberta pelo link enviado ao cliente
 export default async function Pagina({ params }) {
   params = await params;
-  const p = await propostaPorToken(params.token);
+  const [p, e] = await Promise.all([propostaPorToken(params.token), empresaAtual()]);
   if (!p) {
     return (
       <main className="login">
         <div className="caixa" style={{ textAlign: 'center', alignItems: 'center' }}>
-          <Logo escuro altura={44} />
+          <MarcaEmpresa escuro altura={44} e={e} />
           <div className="cli-indisp">
             <h1>Link indisponível</h1>
-            <p>Esta proposta não está mais disponível. Fale com a LigorioTec pelo WhatsApp (41) 93618-6432.</p>
+            <p>Esta proposta não está mais disponível. Peça um link novo para a {e.nome}.</p>
+            {zapVisivel(e) && <a className="btn primary" href={linkZap(e, 'Olá! Meu link não abre mais. Pode me mandar um novo?')} target="_blank" rel="noopener">Falar com a {e.nome} no WhatsApp</a>}
           </div>
         </div>
       </main>

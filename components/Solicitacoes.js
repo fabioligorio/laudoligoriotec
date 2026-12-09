@@ -6,6 +6,8 @@ import { fdate } from '@/lib/format';
 import { STATUS_VISITA, ORDEM_VISITA, zapDoCliente, textoAgenda, visitaEhServico } from '@/lib/visitas';
 import VisitaEditor from './VisitaEditor';
 import Menu from './Menu';
+import { useEmpresa } from './Empresa';
+import { apresentacao } from '@/lib/empresa';
 import { EscolherTipo } from './Lista';
 
 const quando = (iso) => {
@@ -14,6 +16,7 @@ const quando = (iso) => {
 };
 
 export default function Solicitacoes({ inicial }) {
+  const empresa = useEmpresa();
   const router = useRouter();
   const [lista, setLista] = useState(inicial);
   const [filtro, setFiltro] = useState('abertas');
@@ -54,8 +57,8 @@ export default function Solicitacoes({ inicial }) {
     const ag = textoAgenda(v);
     const nome = v.nome.split(' ')[0];
     return ag
-      ? `Olá, ${nome}! Aqui é da LigorioTec. Sua visita técnica está marcada para ${ag}. Confira os dados e confirme por este link: ${linkDe(v)}`
-      : `Olá, ${nome}! Aqui é da LigorioTec. Este é o link da sua solicitação de visita técnica: ${linkDe(v)}`;
+      ? `Olá, ${nome}! ${apresentacao(empresa)} Sua visita técnica está marcada para ${ag}. Confira os dados e confirme por este link: ${linkDe(v)}`
+      : `Olá, ${nome}! ${apresentacao(empresa)} Este é o link da sua solicitação de visita técnica: ${linkDe(v)}`;
   }
 
   function salvo(v, nova) {
@@ -207,7 +210,7 @@ export default function Solicitacoes({ inicial }) {
                   </div>
                   <div className="vis-acoes">
                     <button type="button" className="btn" onClick={() => setEditando(v)}>Editar</button>
-                    {zap && <a className="btn" href={`${zap}?text=${encodeURIComponent(`Olá, ${v.nome.split(' ')[0]}! Aqui é da LigorioTec, sobre a visita técnica que você pediu.`)}`} target="_blank" rel="noopener">Conversar</a>}
+                    {zap && <a className="btn" href={`${zap}?text=${encodeURIComponent(`Olá, ${v.nome.split(' ')[0]}! ${apresentacao(empresa).replace(/\.$/, '')}, sobre a visita técnica que você pediu.`)}`} target="_blank" rel="noopener">Conversar</a>}
                     {endereco && <a className="btn" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(endereco)}`} target="_blank" rel="noopener noreferrer">Mapa</a>}
                     {v.relatorioId ? (
                       <Link className="btn" href={`/r/${v.relatorioId}`}>Abrir atendimento</Link>

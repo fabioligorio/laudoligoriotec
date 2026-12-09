@@ -1,25 +1,28 @@
 import VisitaCliente from '@/components/VisitaCliente';
 import { visitaPorToken } from '@/lib/store';
-import { Logo } from '@/components/Marca';
+import { MarcaEmpresa } from '@/components/Empresa';
+import { empresaAtual } from '@/lib/empresaServidor';
+import { linkZap, zapVisivel } from '@/lib/empresa';
 
 export const dynamic = 'force-dynamic';
-export const metadata = {
-  title: { absolute: 'Visita técnica · LigorioTec' },
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata() {
+  const e = await empresaAtual();
+  return { title: { absolute: `Visita técnica · ${e.nome}` }, robots: { index: false, follow: false } };
+}
 
 // Página pública da visita, aberta pelo link que você manda ao cliente
 export default async function Pagina({ params }) {
   params = await params;
-  const v = await visitaPorToken(params.token);
+  const [v, e] = await Promise.all([visitaPorToken(params.token), empresaAtual()]);
   if (!v) {
     return (
       <main className="login">
         <div className="caixa" style={{ textAlign: 'center', alignItems: 'center' }}>
-          <Logo escuro altura={44} />
+          <MarcaEmpresa escuro altura={44} e={e} />
           <div className="cli-indisp">
             <h1>Link indisponível</h1>
-            <p>Este link não existe mais. Fale com a LigorioTec pelo WhatsApp (41) 93618-6432.</p>
+            <p>Este link não existe mais. Peça um link novo para a {e.nome}.</p>
+            {zapVisivel(e) && <a className="btn primary" href={linkZap(e, 'Olá! Meu link não abre mais. Pode me mandar um novo?')} target="_blank" rel="noopener">Falar com a {e.nome} no WhatsApp</a>}
           </div>
         </div>
       </main>
