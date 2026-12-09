@@ -89,6 +89,21 @@ export default function ModeloEditor({ inicial }) {
             <Texto id="m-prazo" rotulo="Prazo de execução" valor={m.prazo} onChange={(v) => set('prazo', v)} />
           </fieldset>
         </section>
+
+        <section className="bloco">
+          <fieldset>
+            <legend>Ordem de serviço sem equipamento</legend>
+            <p className="hint">Usados quando a ordem é de serviço (instalação, manutenção, passagem de cabos…). Garantia, pagamento e prazo são os mesmos do orçamento acima.</p>
+            <Area id="m-procServico" rotulo="Atividades executadas" dica="uma por linha" linhas={4} valor={m.procServico} onChange={(v) => set('procServico', v)} />
+            <Area id="m-ensaiosServico" rotulo="Verificações e testes" dica="uma por linha; o resultado é preenchido em cada ordem" linhas={3} valor={m.ensaiosServico} onChange={(v) => set('ensaiosServico', v)} />
+            <div className="row">
+              <Texto id="m-tDefServico" rotulo="Título das fotos" valor={m.tDefServico} onChange={(v) => set('tDefServico', v)} />
+              <Texto id="m-tNewServico" rotulo="Título dos materiais" valor={m.tNewServico} onChange={(v) => set('tNewServico', v)} />
+            </div>
+            <span style={{ fontWeight: 600, fontSize: 12.5 }}>Serviços que já entram no orçamento</span>
+            <Linhas id="m-servicosServico" dinheiro linhas={m.servicosServico} phA="Descrição do serviço" phB="Valor" rotuloAdd="+ Adicionar serviço" onChange={(v) => set('servicosServico', v)} />
+          </fieldset>
+        </section>
       </div>
     </>
   );

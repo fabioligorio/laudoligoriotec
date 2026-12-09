@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Laudo, Orcamento, Escala, useQR } from './Documento';
 import { Logo } from './Marca';
 import { ajustarFolhas } from '@/lib/impressao';
-import { brl, fdate, numero, totalDoOrcamento } from '@/lib/format';
+import { brl, fdate, numero, tituloDe, totalDoOrcamento } from '@/lib/format';
 import { linkSeguro, fotoSegura } from '@/lib/seguranca';
 
 // Transforma links do YouTube em vídeo incorporado; outros links viram botão
@@ -120,15 +120,16 @@ export default function ClientePagina({ r, token }) {
   const vSug = videos.filter((v) => v.fase === 'sugestao');
   const num = numero(r);
   const soOrc = r.tipo === 'orcamento';
+  const serv = r.categoria === 'servico';
   const partes = [
-    !soOrc && 'o diagnóstico',
+    !soOrc && (serv ? 'a ordem de serviço' : 'o diagnóstico'),
     videos.length > 0 && 'as fotos e vídeos',
     nfUrl && 'a nota fiscal',
     'o orçamento',
   ].filter(Boolean);
 
-  const msgAprovar = `Olá! Aprovo o orçamento nº ${num} (${r.equip || 'equipamento'}), no valor de R$ ${brl(total)}.`;
-  const msgDuvida = `Olá! Tenho uma dúvida sobre o laudo/orçamento nº ${num}.`;
+  const msgAprovar = `Olá! Aprovo o orçamento nº ${num} (${tituloDe(r) || 'equipamento'}), no valor de R$ ${brl(total)}.`;
+  const msgDuvida = `Olá! Tenho uma dúvida sobre ${serv ? 'a ordem de serviço' : 'o laudo'}/orçamento nº ${num}.`;
   const wa = (t) => (zap ? `https://wa.me/55${zap}?text=${encodeURIComponent(t)}` : '');
 
   useEffect(() => {
@@ -147,11 +148,10 @@ export default function ClientePagina({ r, token }) {
 
       <main className="cli-main">
         <section className="cli-hero">
-          <span className="marcador">{soOrc ? 'Orçamento' : 'Laudo e orçamento'} nº {num}</span>
+          <span className="marcador">{soOrc ? 'Orçamento' : serv ? 'Ordem de serviço e orçamento' : 'Laudo e orçamento'} nº {num}</span>
           <h1>Olá{r.cliente ? `, ${r.cliente}` : ''}!</h1>
           <p className="cli-sub">
-            Aqui {partes.length > 1 ? 'estão' : 'está'} {juntar(partes)} do seu <b>{r.equip || 'equipamento'}</b>,
-            {soOrc ? ' de' : ' inspecionado em'} {fdate(r.data)}.
+            Aqui {partes.length > 1 ? 'estão' : 'está'} {juntar(partes)} {serv ? <>do serviço <b>{tituloDe(r)}</b>, de</> : <>do seu <b>{r.equip || 'equipamento'}</b>,{soOrc ? ' de' : ' inspecionado em'}</>} {fdate(r.data)}.
           </p>
           <div className="cli-acoes">
             <a className="btn" href={`/c/${token}/imprimir`} target="_blank" rel="noopener">Baixar PDF</a>
@@ -165,7 +165,7 @@ export default function ClientePagina({ r, token }) {
 
           <nav className="cli-ancoras" aria-label="Ir para">
             {vDiag.length > 0 && <a href="#videos-diagnostico">Fotos e vídeos do diagnóstico</a>}
-            {!soOrc && <a href="#laudo">Laudo técnico</a>}
+            {!soOrc && <a href="#laudo">{serv ? 'Ordem de serviço' : 'Laudo técnico'}</a>}
             <a href="#orcamento">Orçamento</a>
             {vServ.length > 0 && <a href="#videos-servico">Serviço realizado</a>}
             {vSug.length > 0 && <a href="#sugestoes" className="alerta">Sugestões de melhoria</a>}
@@ -183,7 +183,7 @@ export default function ClientePagina({ r, token }) {
 
         {!soOrc && (
           <section id="laudo" className="cli-sec folha-L">
-            <h2><span className="mk" />Laudo técnico</h2>
+            <h2><span className="mk" />{serv ? 'Ordem de serviço' : 'Laudo técnico'}</h2>
             <Escala><Laudo r={r} qr={qr} /></Escala>
           </section>
         )}

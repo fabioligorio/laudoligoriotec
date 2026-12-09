@@ -80,10 +80,10 @@ export default function PortalCliente({ nome, visitas, relatorios, propostas }) 
 
         {relatorios.length > 0 && (
           <section className="cli-sec pt-sec">
-            <h2><span className="mk" />Laudos e orçamentos</h2>
+            <h2><span className="mk" />Ordens de serviço e orçamentos</h2>
             {relatorios.map((r, i) => (
               <Cartao key={i} href={r.link} titulo={r.titulo} valor={r.total}
-                sub={`${r.soOrcamento ? 'Orçamento' : 'Laudo e orçamento'} nº ${r.num} · ${fdate(r.data)}`}
+                sub={`${r.soOrcamento ? 'Orçamento' : r.servico ? 'Ordem de serviço e orçamento' : 'Laudo e orçamento'} nº ${r.num} · ${fdate(r.data)}`}
                 pill={SIT_REL[r.status] || SIT_REL.rascunho} />
             ))}
           </section>

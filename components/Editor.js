@@ -6,8 +6,8 @@ import { Folhas } from './Documento';
 import { Texto, Area, Linhas, Foto } from './Campos';
 import { OPCOES_DESENHO } from './Icones';
 import { autoNum, numero, pecasDe } from '@/lib/format';
-import { STATUS, ORDEM_STATUS, rotuloStatus } from '@/lib/status';
-import { aplicarModelo } from '@/lib/defaults';
+import { STATUS, ORDEM_STATUS, rotuloStatus, CATEGORIAS, ehServico, nomesDoc } from '@/lib/status';
+import { aplicarModelo, MODELO_PADRAO } from '@/lib/defaults';
 import { imprimir } from '@/lib/impressao';
 import { Logo } from './Marca';
 import AbaCliente from './AbaCliente';
@@ -44,6 +44,8 @@ export default function Editor({ inicial }) {
 
   const travado = r.status === 'concluido';
   const soOrc = r.tipo === 'orcamento';
+  const serv = ehServico(r);
+  const nomes = nomesDoc(r);
   const pecas = pecasDe(r);
 
   function mudarPeca(i, campo, v) {
@@ -54,6 +56,19 @@ export default function Editor({ inicial }) {
     sujo.current = true;
     setEstado({ tipo: 'pendente', msg: '' });
     setR((p) => ({ ...p, [k]: v }));
+  }
+
+  // Equipamento <-> serviço. Os títulos das fotos acompanham, se ainda forem os padrão.
+  function mudarCategoria(cat) {
+    sujo.current = true;
+    setEstado({ tipo: 'pendente', msg: '' });
+    setR((p) => {
+      const n = { ...p, categoria: cat };
+      const [de, para] = cat === 'servico' ? ['', 'Servico'] : ['Servico', ''];
+      if (p.tDef === MODELO_PADRAO['tDef' + de]) n.tDef = MODELO_PADRAO['tDef' + para];
+      if (p.tNew === MODELO_PADRAO['tNew' + de]) n.tNew = MODELO_PADRAO['tNew' + para];
+      return n;
+    });
   }
 
   // status: undefined = só salvar; 'rascunho' | 'aguardando' | 'concluido' = salvar e mudar a situação
@@ -202,7 +217,7 @@ export default function Editor({ inicial }) {
             </p>
           ) : (
             <p className="aviso">
-              Preencha {soOrc ? 'o orçamento' : 'o laudo e o orçamento'} e clique em <b>Salvar</b>, no fim do formulário. Depois de mandar ao cliente, marque <b>Aguardando autorização</b>. Quando o serviço terminar, marque <b>Concluído</b>.
+              Preencha {soOrc ? 'o orçamento' : serv ? 'a ordem de serviço e o orçamento' : 'o laudo e o orçamento'} e clique em <b>Salvar</b>, no fim do formulário. Depois de mandar ao cliente, marque <b>Aguardando autorização</b>. Quando o serviço terminar, marque <b>Concluído</b>.
             </p>
           )}
           {!travado && (
@@ -214,7 +229,7 @@ export default function Editor({ inicial }) {
             </div>
           )}
           <div className="tabs" role="tablist">
-            {[['t1', 'Atendimento'], !soOrc && ['t2', 'Laudo'], ['t3', 'Orçamento'], ['t4', 'Cliente']].filter(Boolean).map(([k, t]) => (
+            {[['t1', 'Atendimento'], !soOrc && ['t2', nomes.doc], ['t3', 'Orçamento'], ['t4', 'Cliente']].filter(Boolean).map(([k, t]) => (
               <button key={k} id={`tab-${k}`} role="tab" aria-selected={aba === k} onClick={() => setAba(k)}>{t}</button>
             ))}
           </div>
@@ -222,22 +237,38 @@ export default function Editor({ inicial }) {
             <fieldset className="trava" disabled={travado}>
               <div className="painel" hidden={aba !== 't1'}>
                 <fieldset>
-                  <legend>Tipo de atendimento</legend>
+                  <legend>Ordem de serviço para</legend>
+                  <div className="seg seg-tipo" role="group" aria-label="Categoria">
+                    {Object.entries(CATEGORIAS).map(([k, c]) => (
+                      <button key={k} type="button" aria-pressed={(serv ? 'servico' : 'equipamento') === k} onClick={() => mudarCategoria(k)}>{c.rotulo}</button>
+                    ))}
+                  </div>
+                  <p className="hint">{serv ? CATEGORIAS.servico.desc : CATEGORIAS.equipamento.desc}</p>
+                </fieldset>
+                <fieldset>
+                  <legend>O que vai para o cliente</legend>
                   <div className="seg seg-tipo">
-                    <button type="button" aria-pressed={!soOrc} onClick={() => set('tipo', 'laudo')}>Laudo e orçamento</button>
+                    <button type="button" aria-pressed={!soOrc} onClick={() => set('tipo', 'laudo')}>{serv ? 'OS e orçamento' : 'Laudo e orçamento'}</button>
                     <button type="button" aria-pressed={soOrc} onClick={() => { set('tipo', 'orcamento'); if (aba === 't2') setAba('t1'); }}>Somente orçamento</button>
                   </div>
-                  {soOrc && <p className="hint">Só a folha do orçamento é impressa e enviada ao cliente. O que já estiver escrito no laudo fica guardado.</p>}
+                  {soOrc && <p className="hint">Só a folha do orçamento é impressa e enviada ao cliente. O que já estiver escrito {serv ? 'na ordem de serviço' : 'no laudo'} fica guardado.</p>}
                 </fieldset>
                 <fieldset>
                   <legend>Cliente</legend>
                   <Texto id="cliente" rotulo="Nome do cliente" valor={r.cliente} onChange={(v) => set('cliente', v)} />
                   <div className="row">
-                    <Texto id="data" tipo="date" rotulo={soOrc ? 'Data do orçamento' : 'Data da inspeção'} valor={r.data} onChange={(v) => set('data', v)} />
-                    <Texto id="num" rotulo={soOrc ? 'Nº do orçamento' : 'Nº do laudo'} dica="vazio = automático" placeholder={autoNum(r)} valor={r.num} onChange={(v) => set('num', v)} />
+                    <Texto id="data" tipo="date" rotulo={soOrc ? 'Data do orçamento' : serv ? 'Data do serviço' : 'Data da inspeção'} valor={r.data} onChange={(v) => set('data', v)} />
+                    <Texto id="num" rotulo={soOrc ? 'Nº do orçamento' : serv ? 'Nº da ordem de serviço' : 'Nº do laudo'} dica="vazio = automático" placeholder={autoNum(r)} valor={r.num} onChange={(v) => set('num', v)} />
                   </div>
                 </fieldset>
-                <fieldset>
+                {serv && (
+                  <fieldset>
+                    <legend>Serviço</legend>
+                    <Texto id="servico" rotulo="Serviço" placeholder="Ex.: Instalação de 4 câmeras" valor={r.servico} onChange={(v) => set('servico', v)} />
+                    <Texto id="local" rotulo="Local do serviço" dica="opcional" placeholder="Endereço, condomínio, sala…" valor={r.local} onChange={(v) => set('local', v)} />
+                  </fieldset>
+                )}
+                <fieldset hidden={serv}>
                   <legend>Equipamento</legend>
                   <Texto id="equip" rotulo="Equipamento" valor={r.equip} onChange={(v) => set('equip', v)} />
                   <Texto id="comp" rotulo="Componente" valor={r.comp} onChange={(v) => set('comp', v)} />
@@ -266,34 +297,34 @@ export default function Editor({ inicial }) {
 
               <div className="painel" hidden={aba !== 't2'}>
                 <fieldset>
-                  <legend>3. Reclamação informada</legend>
+                  <legend>{serv ? '3. Serviço solicitado' : '3. Reclamação informada'}</legend>
                   <Area id="recl" valor={r.recl} onChange={(v) => set('recl', v)} />
                 </fieldset>
                 <fieldset>
-                  <legend>4. Procedimentos executados</legend>
+                  <legend>{serv ? '4. Atividades executadas' : '4. Procedimentos executados'}</legend>
                   <Area id="proc" dica="Termine cada item com ponto final ou comece com letra maiúscula" valor={r.proc} linhas={5} onChange={(v) => set('proc', v)} />
                 </fieldset>
                 <fieldset>
-                  <legend>5. Resultados obtidos</legend>
-                  <Linhas id="res" linhas={r.res} phA="Ensaio / verificação" phB="Resultado" rotuloAdd="+ Adicionar ensaio" onChange={(v) => set('res', v)} />
+                  <legend>{serv ? '5. Verificações e testes' : '5. Resultados obtidos'}</legend>
+                  <Linhas id="res" linhas={r.res} phA={serv ? 'Verificação' : 'Ensaio / verificação'} phB="Resultado" rotuloAdd={serv ? '+ Adicionar verificação' : '+ Adicionar ensaio'} onChange={(v) => set('res', v)} />
                 </fieldset>
                 <fieldset>
-                  <legend>6. Diagnóstico técnico</legend>
+                  <legend>{serv ? '6. Observações técnicas' : '6. Diagnóstico técnico'}</legend>
                   <Area id="diag" valor={r.diag} linhas={5} onChange={(v) => set('diag', v)} />
                 </fieldset>
                 <fieldset>
                   <legend>7. Conclusão</legend>
                   <Area id="concl" valor={r.concl} onChange={(v) => set('concl', v)} />
                   <div className="seg">
-                    <button type="button" className="rep" aria-pressed={r.resultado !== 'APROVADO'} onClick={() => set('resultado', 'REPROVADO')}>Reprovado</button>
-                    <button type="button" className="apr" aria-pressed={r.resultado === 'APROVADO'} onClick={() => set('resultado', 'APROVADO')}>Aprovado</button>
+                    <button type="button" className="rep" aria-pressed={r.resultado !== 'APROVADO'} onClick={() => set('resultado', 'REPROVADO')}>{serv ? 'Pendente' : 'Reprovado'}</button>
+                    <button type="button" className="apr" aria-pressed={r.resultado === 'APROVADO'} onClick={() => set('resultado', 'APROVADO')}>{serv ? 'Executado' : 'Aprovado'}</button>
                   </div>
                 </fieldset>
               </div>
 
               <div className="painel" hidden={aba !== 't3'}>
                 <fieldset>
-                  <legend>Fotos da peça com defeito (até 4)</legend>
+                  <legend>{serv ? 'Fotos do local (até 4)' : 'Fotos da peça com defeito (até 4)'}</legend>
                   <div className="fotos">
                     {[0, 1, 2, 3].map((i) => (
                       <Foto
@@ -312,7 +343,7 @@ export default function Editor({ inicial }) {
                   <Texto id="tDef" rotulo="Título das fotos" valor={r.tDef} onChange={(v) => set('tDef', v)} />
                 </fieldset>
                 <fieldset>
-                  <legend>Peças e produtos</legend>
+                  <legend>{serv ? 'Materiais e produtos' : 'Peças e produtos'}</legend>
                   <Texto id="tNew" rotulo="Título do bloco" valor={r.tNew} onChange={(v) => set('tNew', v)} />
                   {pecas.map((p, i) => (
                     <div className="produto" key={i}>
@@ -366,7 +397,7 @@ export default function Editor({ inicial }) {
             <button className="btn primary" type="button" onClick={() => imprimir('B')}>Salvar PDF / Imprimir</button>
             {!soOrc && (
               <>
-                <button className="btn" type="button" onClick={() => imprimir('L')}>Só laudo</button>
+                <button className="btn" type="button" onClick={() => imprimir('L')}>Só {nomes.doc.toLowerCase()}</button>
                 <button className="btn" type="button" onClick={() => imprimir('O')}>Só orçamento</button>
               </>
             )}

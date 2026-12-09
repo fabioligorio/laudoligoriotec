@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { listarRelatorios, lerRelatorio, gravarRelatorio, lerModelo, lerVisita, gravarVisita } from '@/lib/store';
 import { novoRelatorio, relatorioExemplo, hojeISO } from '@/lib/defaults';
 import { semLogin } from '@/lib/sessao';
+import { SERVICO_GERAL } from '@/lib/visitas';
 
 export const dynamic = 'force-dynamic';
 
@@ -39,13 +40,16 @@ export async function POST(req) {
         notaFiscal: null,
       };
     } else {
-      r = novoRelatorio(await lerModelo(), body.tipo);
-      // a partir de uma solicitação de visita: já traz o cliente, o equipamento e o problema
+      r = novoRelatorio(await lerModelo(), body.tipo, body.categoria);
+      // a partir de uma solicitação de visita: já traz o cliente, o equipamento (ou serviço), o local e o problema
       if (body.deVisita) {
         const v = await lerVisita(body.deVisita);
         if (v) {
           r.cliente = v.nome || '';
-          r.equip = [v.equipamento === 'Outro' ? '' : v.equipamento, v.marca].filter(Boolean).join(' ');
+          const generico = v.equipamento === 'Outro' || v.equipamento === SERVICO_GERAL;
+          if (r.categoria === 'servico') r.servico = generico ? '' : v.equipamento || '';
+          else r.equip = [generico ? '' : v.equipamento, v.marca].filter(Boolean).join(' ');
+          r.local = [v.endereco, v.bairro, v.cidade].filter(Boolean).join(', ');
           r.recl = v.problema || '';
           r.visitaId = v.id;
           if (v.clienteId) r.clienteId = v.clienteId;

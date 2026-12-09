@@ -8,6 +8,7 @@ import { STATUS } from '@/lib/status';
 import { semLogin } from '@/lib/sessao';
 
 const CAMPOS = [
+  'tipo', 'categoria', 'servico', 'local',
   'cliente', 'data', 'num', 'equip', 'comp', 'alim', 'icone', 'eqPhoto',
   'tecnico', 'site', 'zap', 'recl', 'proc', 'res', 'diag', 'concl', 'resultado',
   'tDef', 'defPhotos', 'tNew', 'pecas', 'pecaItem', 'itens',

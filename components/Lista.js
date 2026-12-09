@@ -3,11 +3,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { brl, fdate } from '@/lib/format';
-import { STATUS, TIPOS } from '@/lib/status';
+import { STATUS, TIPOS, CATEGORIAS } from '@/lib/status';
 import Menu from './Menu';
 
 // Janela para escolher o tipo ao criar um atendimento novo
-export function EscolherTipo({ aberto, fechar, escolher, ocupado }) {
+// Primeiro: é sobre um equipamento ou um serviço? Depois: o que vai para o cliente.
+export function EscolherTipo({ aberto, fechar, escolher, ocupado, categoriaInicial = 'equipamento' }) {
+  const [cat, setCat] = useState(categoriaInicial);
+  useEffect(() => { if (aberto) setCat(categoriaInicial); }, [aberto, categoriaInicial]);
   useEffect(() => {
     if (!aberto) return;
     const esc = (e) => e.key === 'Escape' && fechar();
@@ -15,22 +18,34 @@ export function EscolherTipo({ aberto, fechar, escolher, ocupado }) {
     return () => window.removeEventListener('keydown', esc);
   }, [aberto, fechar]);
   if (!aberto) return null;
+  const serv = cat === 'servico';
   return (
     <div className="modal-fundo" onClick={fechar}>
       <div className="modal" role="dialog" aria-modal="true" aria-labelledby="titulo-tipo" onClick={(e) => e.stopPropagation()}>
         <div className="modal-topo">
-          <h3 id="titulo-tipo">Novo atendimento</h3>
+          <h3 id="titulo-tipo">Nova ordem de serviço</h3>
           <button type="button" className="icon-btn" aria-label="Fechar" onClick={fechar}>×</button>
         </div>
-        <p className="hint">O que você vai enviar ao cliente?</p>
+        <p className="hint">1. É sobre o quê?</p>
+        <div className="cat-opcoes" role="radiogroup" aria-label="Categoria da ordem de serviço">
+          {Object.entries(CATEGORIAS).map(([k, c]) => (
+            <button key={k} type="button" role="radio" aria-checked={cat === k} className="cat-op" onClick={() => setCat(k)} autoFocus={cat === k}>
+              <b>{c.rotulo}</b>
+              <small>{c.desc}</small>
+            </button>
+          ))}
+        </div>
+        <p className="hint">2. O que você vai enviar ao cliente?</p>
         <div className="tipo-opcoes">
-          <button type="button" className="tipo-op" onClick={() => escolher('laudo')} disabled={ocupado} autoFocus>
-            <b>Laudo e orçamento</b>
-            <small>Diagnóstico técnico completo (página 1) e orçamento (página 2).</small>
+          <button type="button" className="tipo-op" onClick={() => escolher('laudo', cat)} disabled={ocupado}>
+            <b>{serv ? 'Ordem de serviço e orçamento' : 'Laudo e orçamento'}</b>
+            <small>{serv
+              ? 'O que foi pedido, o que foi feito e o resultado (página 1), e o orçamento (página 2).'
+              : 'Diagnóstico técnico completo (página 1) e orçamento (página 2).'}</small>
           </button>
-          <button type="button" className="tipo-op" onClick={() => escolher('orcamento')} disabled={ocupado}>
+          <button type="button" className="tipo-op" onClick={() => escolher('orcamento', cat)} disabled={ocupado}>
             <b>Somente orçamento</b>
-            <small>Uma página só, com os serviços, as peças e os valores.</small>
+            <small>Uma página só, com os serviços, {serv ? 'os materiais' : 'as peças'} e os valores.</small>
           </button>
         </div>
       </div>
@@ -42,6 +57,7 @@ export default function Lista({ inicial }) {
   const router = useRouter();
   const [itens, setItens] = useState(inicial);
   const [filtro, setFiltro] = useState('todos');
+  const [cat, setCat] = useState('todas');
   const [busca, setBusca] = useState('');
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState('');
@@ -61,9 +77,10 @@ export default function Lista({ inicial }) {
     const q = busca.trim().toLowerCase();
     return itens.filter((r) =>
       (filtro === 'todos' || r.status === filtro) &&
+      (cat === 'todas' || (r.categoria || 'equipamento') === cat) &&
       (!q || [r.cliente, r.equip, r.num].some((v) => String(v || '').toLowerCase().includes(q)))
     );
-  }, [itens, filtro, busca]);
+  }, [itens, filtro, cat, busca]);
 
   async function criar(corpo = {}) {
     setOcupado(true);
@@ -156,17 +173,17 @@ export default function Lista({ inicial }) {
       <Menu />
       <input id="importar" type="file" accept="application/json,.json" onChange={importar} hidden />
 
-      <EscolherTipo aberto={escolhendo} fechar={() => setEscolhendo(false)} escolher={(tipo) => criar({ tipo })} ocupado={ocupado} />
+      <EscolherTipo aberto={escolhendo} fechar={() => setEscolhendo(false)} escolher={(tipo, categoria) => criar({ tipo, categoria })} ocupado={ocupado} />
 
       {/* celular: botão flutuante para criar */}
-      <button className="so-mobile fab" type="button" onClick={() => setEscolhendo(true)} disabled={ocupado} aria-label="Novo relatório">
+      <button className="so-mobile fab" type="button" onClick={() => setEscolhendo(true)} disabled={ocupado} aria-label="Nova ordem de serviço">
         <span aria-hidden="true">+</span> Novo
       </button>
 
       <main className="lista" id="conteudo" tabIndex={-1}>
         <div className="lista-cab">
           <div className="lista-titulo">
-            <h2>Diagnósticos e <em>orçamentos</em></h2>
+            <h2>Ordens de <em>serviço</em></h2>
           </div>
           <div className="lista-acoes">
             <details className="lista-opcoes">
@@ -177,7 +194,7 @@ export default function Lista({ inicial }) {
                 <label htmlFor="importar">Importar backup</label>
               </div>
             </details>
-            <button className="btn primary so-desktop" type="button" onClick={() => setEscolhendo(true)} disabled={ocupado}>+ Novo atendimento</button>
+            <button className="btn primary so-desktop" type="button" onClick={() => setEscolhendo(true)} disabled={ocupado}>+ Nova ordem de serviço</button>
           </div>
         </div>
         {erro && <p className="estado erro" role="alert">{erro}</p>}
@@ -185,10 +202,10 @@ export default function Lista({ inicial }) {
 
         {itens.length === 0 ? (
           <div className="vazio">
-            <strong>Nenhum relatório ainda</strong>
+            <strong>Nenhuma ordem de serviço ainda</strong>
             <span>Crie o primeiro a partir do modelo, ou abra o atendimento da Júlia como exemplo.</span>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
-              <button className="btn primary" type="button" onClick={() => setEscolhendo(true)} disabled={ocupado}>+ Novo relatório</button>
+              <button className="btn primary" type="button" onClick={() => setEscolhendo(true)} disabled={ocupado}>+ Nova ordem de serviço</button>
               <button className="btn" type="button" onClick={() => criar({ exemplo: true })} disabled={ocupado}>Abrir exemplo</button>
             </div>
           </div>
@@ -202,20 +219,26 @@ export default function Lista({ inicial }) {
                   </button>
                 ))}
               </div>
-              <input id="busca" type="search" placeholder="Buscar por cliente, equipamento ou nº" value={busca} onChange={(e) => setBusca(e.target.value)} />
+              <div className="chips" role="group" aria-label="Filtrar por categoria">
+                {[['todas', 'Tudo'], ['equipamento', 'Equipamentos'], ['servico', 'Serviços']].map(([k, t]) => (
+                  <button key={k} type="button" aria-pressed={cat === k} onClick={() => setCat(k)}>{t}</button>
+                ))}
+              </div>
+              <input id="busca" type="search" placeholder="Buscar por cliente, equipamento, serviço ou nº" value={busca} onChange={(e) => setBusca(e.target.value)} />
             </div>
             <div className="tabela">
               <table>
                 <thead>
-                  <tr><th>Nº</th><th>Cliente</th><th>Equipamento</th><th>Data</th><th>Total</th><th>Situação</th><th /></tr>
+                  <tr><th>Nº</th><th>Cliente</th><th>Equipamento / serviço</th><th>Data</th><th>Total</th><th>Situação</th><th /></tr>
                 </thead>
                 <tbody>
                   {visiveis.map((r) => (
                     <tr key={r.id} className="linha">
                       <td className="num c-num" data-rotulo="Nº">{r.num}</td>
                       <td className="cli c-cli" data-rotulo="Cliente">{r.cliente || <em style={{ color: 'var(--muted)' }}>sem nome</em>}</td>
-                      <td className="c-equip" data-rotulo="Equipamento">
+                      <td className="c-equip" data-rotulo="Equipamento / serviço">
                         {r.equip}
+                        {r.categoria === 'servico' && <span className="tag-tipo serv">{CATEGORIAS.servico.curto}</span>}
                         {r.tipo === 'orcamento' && <span className="tag-tipo">{TIPOS.orcamento.curto}</span>}
                       </td>
                       <td className="num c-data" data-rotulo="Data">{fdate(r.data)}</td>

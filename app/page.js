@@ -71,7 +71,7 @@ export default async function Pagina() {
   }));
 
   // ---- o que está esperando: com você / com o cliente ----
-  const qual = (r) => (r.tipo === 'orcamento' ? 'Orçamento' : 'Laudo');
+  const qual = (r) => (r.tipo === 'orcamento' ? 'Orçamento' : r.categoria === 'servico' ? 'Ordem de serviço' : 'Laudo');
   const adiado = (x) => !!x.adiadoAte && x.adiadoAte >= hoje;
   // telefone do laudo: do cliente cadastrado ou da visita que originou o atendimento
   const zapCli = new Map((clis || []).map((c) => [c.id, c.whatsapp]));
@@ -99,7 +99,7 @@ export default async function Pagina() {
     ...(rel || []).filter((r) => r.status === 'aguardando').map((r) => ({
       chave: `r${r.id}`, grupo: 1, tipo: `${qual(r)} aguardando autorização`, nome: r.cliente, detalhe: r.equip, href: `/r/${r.id}`,
       quando: r.enviadoEm || r.atualizadoEm, lembradoEm: r.lembradoEm,
-      acao: { tipo: 'laudo', id: r.id, num: r.num, equip: r.equip, token: r.linkToken, zap: zapDoLaudo(r) },
+      acao: { tipo: 'laudo', id: r.id, num: r.num, equip: r.equip, servico: r.categoria === 'servico', token: r.linkToken, zap: zapDoLaudo(r) },
     })),
     ...(prop || []).filter((p) => p.status === 'enviada').map((p) => ({
       chave: `p${p.id}`, grupo: p.validaAte && p.validaAte <= vencendo ? 0 : 1, tipo: 'Proposta enviada', nome: p.cliente, detalhe: p.titulo,
@@ -151,7 +151,7 @@ export default async function Pagina() {
       faltaVoce={faltaVoce}
       faltaCliente={faltaCliente}
       falhou={[rel, vis, prop, clis].some((x) => x === null)}
-      falhas={[[rel, 'laudos e orçamentos'], [vis, 'visitas'], [prop, 'propostas'], [clis, 'clientes']].filter(([x]) => x === null).map(([, nome]) => nome)}
+      falhas={[[rel, 'ordens de serviço'], [vis, 'visitas'], [prop, 'propostas'], [clis, 'clientes']].filter(([x]) => x === null).map(([, nome]) => nome)}
     />
   );
 }

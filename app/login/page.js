@@ -34,7 +34,7 @@ export default function Login() {
         </div>
         <form onSubmit={entrar}>
           <span className="marcador">Sistema interno</span>
-          <h1>Laudos e orçamentos</h1>
+          <h1>Ordens de serviço</h1>
           <label htmlFor="senha">Senha
             <input id="senha" type="password" autoComplete="current-password" value={senha} onChange={(e) => setSenha(e.target.value)} autoFocus />
           </label>

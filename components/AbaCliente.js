@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { upload } from '@vercel/blob/client';
-import { numero } from '@/lib/format';
+import { numero, doQue } from '@/lib/format';
 import { comprimir } from './Campos';
 
 // Aba "Cliente" do editor: link para o cliente e as fotos e vídeos do serviço.
@@ -57,8 +57,8 @@ export default function AbaCliente({ r, set, setR }) {
   }
 
   const texto =
-    `Olá${r.cliente ? ', ' + r.cliente : ''}! Aqui estão o laudo técnico, o orçamento` +
-    `${videos.length ? ' e as fotos e vídeos' : ''} do seu ${r.equip || 'equipamento'} (nº ${numero(r)}):\n${url}\n\nLigorioTec · Tecnologia que conecta.`;
+    `Olá${r.cliente ? ', ' + r.cliente : ''}! Aqui estão ${r.tipo === 'orcamento' ? 'o orçamento' : r.categoria === 'servico' ? 'a ordem de serviço, o orçamento' : 'o laudo técnico, o orçamento'}` +
+    `${videos.length ? ' e as fotos e vídeos' : ''} ${doQue(r)} (nº ${numero(r)}):\n${url}\n\nLigorioTec · Tecnologia que conecta.`;
   const whats = `https://wa.me/?text=${encodeURIComponent(texto)}`;
 
   async function enviarVideo(e, fase) {

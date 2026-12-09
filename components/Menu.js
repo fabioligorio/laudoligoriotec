@@ -20,7 +20,7 @@ const Pontos = () => <svg {...tr}><circle cx="5.5" cy="12" r="1.2" /><circle cx=
 const SECOES = [
   { href: '/', nome: 'Início', icone: Casa, fixa: true },
   { href: '/solicitacoes', nome: 'Visitas', icone: Calendario, fixa: true },
-  { href: '/laudos', nome: 'Laudos', icone: Prancheta, fixa: true },
+  { href: '/laudos', nome: 'Ordens', icone: Prancheta, fixa: true },
   { href: '/propostas', nome: 'Propostas', icone: Pasta, fixa: true },
   { href: '/financeiro', nome: 'Financeiro' },
   { href: '/clientes', nome: 'Clientes' },
@@ -29,7 +29,7 @@ const SECOES = [
 const ativa = (href, caminho) => (href === '/' ? caminho === '/' : caminho === href || caminho.startsWith(href + '/'));
 
 // Menu das telas internas: no computador, as seções no cabeçalho; no celular, barra fixa embaixo
-// (Início, Visitas, Laudos, Propostas e "Mais" com Financeiro, Clientes e Sair).
+// (Início, Visitas, Ordens de serviço, Propostas e "Mais" com Financeiro, Clientes e Sair).
 export default function Menu() {
   const caminho = usePathname() || '/';
   const [mais, setMais] = useState(false);

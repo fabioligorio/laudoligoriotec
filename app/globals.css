@@ -218,6 +218,8 @@ table.res td:last-child { text-align: center; }
 .stat .t { background: #0B0F0D; color: #fff; font-weight: 700; font-size: 13px; padding: 5px; }
 .stat .v { display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 800; font-size: 17px; color: #c62828; padding: 10px 6px; }
 .stat.ok .v { color: #0A7A43; }
+.stat.pend { border-color: #B26A00; }
+.stat.pend .v { color: #B26A00; }
 .stat .v svg { width: 22px; height: 22px; }
 .sig { display: grid; grid-template-columns: 1fr 1fr; gap: 80px; margin-top: auto; padding: 22px 30px 0; text-align: center; font-size: 13.5px; }
 .sig .n { font-family: "Allura", cursive; font-size: 34px; line-height: 1; height: 38px; color: #0B0F0D; }
@@ -547,6 +549,15 @@ fieldset.fase-sugestao > legend::before { background: var(--danger); }
 .tipo-op small { color: var(--grafite); font-size: 13.5px; line-height: 1.45; }
 .tipo-op:hover:not(:disabled), .tipo-op:focus-visible { border-color: var(--verde-fundo); background: var(--soft); }
 .tipo-op:disabled { opacity: .5; }
+/* categoria da OS: equipamento ou serviço */
+.cat-opcoes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 4px 0 14px; }
+.cat-op { text-align: left; display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); cursor: pointer; font: inherit; }
+.cat-op b { font: 700 16px var(--f-disp); }
+.cat-op small { color: var(--grafite); font-size: 13px; line-height: 1.4; }
+.cat-op:hover, .cat-op:focus-visible { border-color: var(--verde-fundo); }
+.cat-op[aria-checked="true"] { border: 2px solid var(--verde-fundo); background: var(--soft); padding: 13px 15px; }
+@media (max-width: 520px) { .cat-opcoes { grid-template-columns: 1fr; } }
+.tag-tipo.serv { color: #fff; background: var(--verde-fundo); }
 
 /* formulário público de visita */
 .vis { max-width: 720px; }

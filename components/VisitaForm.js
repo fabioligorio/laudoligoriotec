@@ -36,7 +36,7 @@ export default function VisitaForm() {
   async function enviar(e) {
     e.preventDefault();
     setErro('');
-    if (!f.equipamento) { setErro('Escolha o tipo de equipamento.'); return; }
+    if (!f.equipamento) { setErro('Escolha o equipamento ou o tipo de serviço.'); return; }
     setEnviando(true);
     try {
       const res = await fetch('/api/visita', {
@@ -96,7 +96,7 @@ export default function VisitaForm() {
               <span className="marcador">Visita técnica de avaliação</span>
               <h1>Solicite uma visita</h1>
               <p className="cli-sub">
-                Preencha os dados abaixo. Um técnico da LigorioTec vai até você avaliar o equipamento e depois enviamos o diagnóstico e o orçamento.
+                Preencha os dados abaixo. Um técnico da LigorioTec vai até você avaliar o equipamento ou o serviço e depois enviamos o diagnóstico e o orçamento.
               </p>
             </section>
 
@@ -131,8 +131,8 @@ export default function VisitaForm() {
 
               <fieldset>
                 <legend>Equipamento</legend>
-                <span className="vis-rot">Tipo de equipamento *</span>
-                <div className="vis-chips" role="radiogroup" aria-label="Tipo de equipamento">
+                <span className="vis-rot">Equipamento ou serviço *</span>
+                <div className="vis-chips" role="radiogroup" aria-label="Equipamento ou serviço">
                   {EQUIPAMENTOS.map((e) => (
                     <button key={e} type="button" role="radio" aria-checked={f.equipamento === e} onClick={() => setF((x) => ({ ...x, equipamento: e }))}>{e}</button>
                   ))}

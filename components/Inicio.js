@@ -73,7 +73,7 @@ function mensagemLembrete(it, origem, agora) {
   const num = a.num ? ` (nº ${a.num})` : '';
   if (a.tipo === 'laudo') {
     const link = a.token && origem ? `\n${origem}/c/${a.token}` : '';
-    return `${ola} Passando para lembrar do orçamento do seu ${a.equip ? noMeio(String(a.equip).trim()) : 'equipamento'}${num}. Fico no aguardo da sua autorização para seguir com o serviço.${link}`;
+    return `${ola} Passando para lembrar do orçamento ${a.servico ? (a.equip && a.equip !== 'Serviço' ? `do serviço de ${noMeio(String(a.equip).trim())}` : 'do serviço') : `do seu ${a.equip ? noMeio(String(a.equip).trim()) : 'equipamento'}`}${num}. Fico no aguardo da sua autorização para seguir com o serviço.${link}`;
   }
   const link = a.token && origem ? `\n${origem}/p/${a.token}` : '';
   const venc = prazo(a.vence, agora);
@@ -473,7 +473,7 @@ export default function Inicio({ geradoEm, saudacao, dia, atualizado, visitas, l
 
         <div className="ini-acoes">
           <Link className="btn primary" href="/laudos?novo=1" aria-keyshortcuts="Alt+N">
-            Novo laudo ou orçamento<kbd className="atalho" aria-hidden="true">{tecla('N')}</kbd>
+            Nova ordem de serviço<kbd className="atalho" aria-hidden="true">{tecla('N')}</kbd>
           </Link>
           <Link className="btn" href="/propostas?nova=1" aria-keyshortcuts="Alt+P">
             Nova proposta<kbd className="atalho" aria-hidden="true">{tecla('P')}</kbd>
@@ -519,7 +519,7 @@ export default function Inicio({ geradoEm, saudacao, dia, atualizado, visitas, l
         <nav className="ini-atalhos" aria-label="Resumo das seções">
           <ul>
             <li><Link href="/solicitacoes">Visitas<Chevron /></Link><span>{!visitas ? '—' : `${soma(visitas.novas, visitas.agendadas)} em andamento`}</span></li>
-            <li><Link href="/laudos">Laudos e orçamentos<Chevron /></Link><span>{!laudos ? '—' : `${soma(laudos.rascunho, laudos.aguardando)} em andamento`}</span></li>
+            <li><Link href="/laudos">Ordens de serviço<Chevron /></Link><span>{!laudos ? '—' : `${soma(laudos.rascunho, laudos.aguardando)} em andamento`}</span></li>
             <li><Link href="/propostas">Propostas<Chevron /></Link><span>{!propostas ? '—' : `${soma(propostas.rascunho, propostas.enviadas)} em andamento`}</span></li>
             <li>
               <Link href="/financeiro">Financeiro<Chevron /></Link>

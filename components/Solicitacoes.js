@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { fdate } from '@/lib/format';
-import { STATUS_VISITA, ORDEM_VISITA, zapDoCliente, textoAgenda } from '@/lib/visitas';
+import { STATUS_VISITA, ORDEM_VISITA, zapDoCliente, textoAgenda, visitaEhServico } from '@/lib/visitas';
 import VisitaEditor from './VisitaEditor';
 import Menu from './Menu';
 import { EscolherTipo } from './Lista';
@@ -99,14 +99,14 @@ export default function Solicitacoes({ inicial }) {
     setLista((l) => l.filter((v) => v.id !== id));
   }
 
-  async function criar(tipo) {
+  async function criar(tipo, categoria) {
     setOcupado(true);
     setErro('');
     try {
       const res = await fetch('/api/relatorios', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ tipo, deVisita: criarDe }),
+        body: JSON.stringify({ tipo, categoria, deVisita: criarDe }),
       });
       const j = await res.json();
       if (!res.ok) throw new Error(j.erro || 'Não foi possível criar.');
@@ -123,7 +123,10 @@ export default function Solicitacoes({ inicial }) {
       <Menu />
 
       {editando && <VisitaEditor inicial={editando.id ? editando : null} fechar={() => setEditando(null)} salvo={salvo} />}
-      <EscolherTipo aberto={!!criarDe} fechar={() => setCriarDe(null)} escolher={criar} ocupado={ocupado} />
+      <EscolherTipo
+        aberto={!!criarDe} fechar={() => setCriarDe(null)} escolher={criar} ocupado={ocupado}
+        categoriaInicial={visitaEhServico(lista.find((v) => v.id === criarDe)) ? 'servico' : 'equipamento'}
+      />
 
       <main className="lista" id="conteudo" tabIndex={-1}>
         <div className="lista-titulo">
@@ -209,7 +212,7 @@ export default function Solicitacoes({ inicial }) {
                     {v.relatorioId ? (
                       <Link className="btn" href={`/r/${v.relatorioId}`}>Abrir atendimento</Link>
                     ) : (
-                      <button type="button" className="btn" onClick={() => setCriarDe(v.id)}>Criar laudo/orçamento</button>
+                      <button type="button" className="btn" onClick={() => setCriarDe(v.id)}>Abrir ordem de serviço</button>
                     )}
                   </div>
                   <div className="vis-rodape">

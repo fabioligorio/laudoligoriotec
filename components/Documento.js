@@ -6,7 +6,7 @@ import QRCode from 'qrcode';
 import { ajustarFolhas } from '@/lib/impressao';
 import * as I from './Icones';
 import { Logo, Simbolo } from './Marca';
-import { brl, fdate, numero, itensDoOrcamento, totalDoOrcamento, linhas, itens, paragrafos, pecasDe, qtdDe, subtotalDe } from '@/lib/format';
+import { brl, fdate, numero, tituloDe, itensDoOrcamento, totalDoOrcamento, linhas, itens, paragrafos, pecasDe, qtdDe, subtotalDe } from '@/lib/format';
 
 /* QR que abre conversa no WhatsApp da empresa */
 export function useQR(zap, site) {
@@ -80,7 +80,75 @@ function Secao({ children }) {
   return <div className="sec"><span className="mk" />{children}</div>;
 }
 
+// Página 1 de um serviço sem equipamento específico: o que foi pedido, o que foi feito e o resultado
+function OrdemServico({ r, qr }) {
+  const executado = r.resultado === 'APROVADO';
+  const verif = (r.res || []).filter((x) => x[0] || x[1]);
+  const ativ = itens(r.proc);
+  const temObs = String(r.diag || '').trim();
+  let n = 2;
+  return (
+    <div className="page">
+      <Cabecalho r={r} qr={qr} titulo={<>ORDEM DE<br />SERVIÇO</>} rotNum="Nº da OS" rotData="Data do serviço" />
+
+      <Secao>1. Dados do cliente</Secao>
+      <div className="kv">
+        <div className="r quatro"><span>Cliente:</span><b>{r.cliente}</b><span>Data do Serviço:</span><b>{fdate(r.data)}</b></div>
+        <div className="r"><span>Técnico Responsável:</span><b>{r.tecnico}</b></div>
+        {String(r.local || '').trim() && <div className="r"><span>Local:</span><b>{r.local}</b></div>}
+      </div>
+
+      <Secao>{n}. Serviço solicitado</Secao>
+      <div className="kv">
+        <div className="r"><span>Serviço:</span><b>{tituloDe(r)}</b></div>
+      </div>
+      {String(r.recl || '').trim() && <div className="box">{paragrafos(r.recl)}</div>}
+
+      {verif.length > 0 ? (
+        <div className="cols">
+          <div>
+            <Secao>{++n}. Atividades executadas</Secao>
+            <ul className="proc">{ativ.map((p, i) => <li key={i}>{p}</li>)}</ul>
+          </div>
+          <div>
+            <Secao>{++n}. Verificações e testes</Secao>
+            <table className="res">
+              <thead><tr><th>Verificação</th><th>Resultado</th></tr></thead>
+              <tbody>{verif.map((x, i) => <tr key={i}><td>{x[0]}</td><td>{x[1]}</td></tr>)}</tbody>
+            </table>
+          </div>
+        </div>
+      ) : (
+        <>
+          <Secao>{++n}. Atividades executadas</Secao>
+          <ul className="proc">{ativ.map((p, i) => <li key={i}>{p}</li>)}</ul>
+        </>
+      )}
+
+      {temObs && (
+        <>
+          <Secao>{++n}. Observações técnicas</Secao>
+          <div className="box">{paragrafos(r.diag)}</div>
+        </>
+      )}
+
+      <Secao>{++n}. Conclusão</Secao>
+      <div className="concl">
+        <div className="box">{paragrafos(r.concl)}</div>
+        <div className={'stat' + (executado ? ' ok' : ' pend')}>
+          <div className="t">STATUS</div>
+          <div className="v">{executado ? <I.Visto cor="#0A7A43" /> : <I.Alerta />}{executado ? 'EXECUTADO' : 'PENDENTE'}</div>
+        </div>
+      </div>
+
+      <Assinaturas r={r} />
+      <Rodape r={r} />
+    </div>
+  );
+}
+
 export function Laudo({ r, qr }) {
+  if (r.categoria === 'servico') return <OrdemServico r={r} qr={qr} />;
   const aprovado = r.resultado === 'APROVADO';
   const desenho = r.icone === 'foto'
     ? (r.eqPhoto ? <img src={r.eqPhoto} alt="" /> : null)
@@ -145,6 +213,7 @@ export function Laudo({ r, qr }) {
 }
 
 export function Orcamento({ r, qr }) {
+  const serv = r.categoria === 'servico';
   const linhasOrc = itensDoOrcamento(r);
   const fotos = (r.defPhotos || []).filter(Boolean);
   const pecas = pecasDe(r).filter((p) => String(p.nome || '').trim());
@@ -166,19 +235,29 @@ export function Orcamento({ r, qr }) {
             <div className="r"><span>Técnico Responsável:</span><b>{r.tecnico}</b></div>
           </div>
         </div>
-        <div className="card">
-          <div className="ch"><span className="mk" />Dados do equipamento</div>
-          <div className="kv">
-            <div className="r"><span>Equipamento:</span><b>{r.equip}</b></div>
-            <div className="r"><span>Componente:</span><b>{r.comp}</b></div>
-            <div className="r"><span>Alimentação:</span><b>{r.alim}</b></div>
+        {serv ? (
+          <div className="card">
+            <div className="ch"><span className="mk" />Dados do serviço</div>
+            <div className="kv">
+              <div className="r"><span>Serviço:</span><b>{tituloDe(r)}</b></div>
+              {String(r.local || '').trim() && <div className="r"><span>Local:</span><b>{r.local}</b></div>}
+            </div>
           </div>
-        </div>
+        ) : (
+          <div className="card">
+            <div className="ch"><span className="mk" />Dados do equipamento</div>
+            <div className="kv">
+              <div className="r"><span>Equipamento:</span><b>{r.equip}</b></div>
+              <div className="r"><span>Componente:</span><b>{r.comp}</b></div>
+              <div className="r"><span>Alimentação:</span><b>{r.alim}</b></div>
+            </div>
+          </div>
+        )}
       </div>
 
       {fotos.length > 0 && (
         <>
-          <Secao icone={<I.Camera />}>Fotos do equipamento</Secao>
+          <Secao icone={<I.Camera />}>{serv ? 'Fotos do local' : 'Fotos do equipamento'}</Secao>
           <div className="card" style={{ padding: '10px 12px' }}>
             <div className="lab bad"><I.Alerta />{r.tDef}</div>
             <div className="gal" style={{ gridTemplateColumns: `repeat(${Math.max(fotos.length, 3)}, 1fr)` }}>
@@ -194,10 +273,10 @@ export function Orcamento({ r, qr }) {
           <div className="newp">
             <div className="im">{pecas[0].foto ? <img src={pecas[0].foto} alt="" /> : 'sem foto'}</div>
             <div>
-              <p>Peça:</p>
+              <p>{serv ? 'Material:' : 'Peça:'}</p>
               <p className="pn">{pecas[0].nome}</p>
               {qtdDe(pecas[0]) > 1 && <p style={{ marginBottom: 12 }}>Quantidade: <b>{qtdDe(pecas[0])}</b> × R$ {brl(pecas[0].valor)}</p>}
-              <p>Valor da Peça:</p>
+              <p>{serv ? 'Valor:' : 'Valor da Peça:'}</p>
               <p className="pv">R$ {brl(subtotalDe(pecas[0]))}</p>
             </div>
           </div>
@@ -297,7 +376,7 @@ export function Folhas({ r }) {
     <div className="pages">
       {!soOrc && (
         <div className="folha folha-L" style={{ width: '100%', maxWidth: 794, display: 'flex', flexDirection: 'column', gap: 18 }}>
-          <p className="cap no-print">Página 1 · Laudo técnico</p>
+          <p className="cap no-print">Página 1 · {r.categoria === 'servico' ? 'Ordem de serviço' : 'Laudo técnico'}</p>
           <Escala><Laudo r={r} qr={qr} /></Escala>
         </div>
       )}
