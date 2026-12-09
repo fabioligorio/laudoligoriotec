@@ -2,7 +2,7 @@
 import { useRef, useState } from 'react';
 import { Logo } from '@/components/Marca';
 
-const CAMPOS = ['empresa', 'nome', 'zap', 'email', 'senha'];
+const CAMPOS = ['empresa', 'nome', 'zap', 'email', 'senha', 'aceite'];
 
 // (41) 99999-9999 enquanto digita
 function mascara(v) {
@@ -14,7 +14,7 @@ function mascara(v) {
 }
 
 export default function Cadastro() {
-  const [f, setF] = useState({ empresa: '', nome: '', zap: '', email: '', senha: '', site: '' });
+  const [f, setF] = useState({ empresa: '', nome: '', zap: '', email: '', senha: '', site: '', aceite: false });
   const [erro, setErro] = useState({ msg: '', campo: '' });
   const [enviando, setEnviando] = useState(false);
   const refs = useRef({});
@@ -32,6 +32,7 @@ export default function Cadastro() {
     if (f.zap.replace(/\D/g, '').length < 10) return falha('Informe o WhatsApp com DDD.', 'zap');
     if (!/^\S+@\S+\.\S+$/.test(f.email.trim())) return falha('Confira o e-mail: ele será o seu login.', 'email');
     if (f.senha.length < 8) return falha('A senha precisa ter pelo menos 8 caracteres.', 'senha');
+    if (!f.aceite) return falha('Para criar a conta, aceite os Termos de uso e a Política de privacidade.', 'aceite');
     setErro({ msg: '', campo: '' });
     setEnviando(true);
     try {
@@ -89,6 +90,18 @@ export default function Cadastro() {
           <label htmlFor="cad-site">Deixe em branco</label>
           <input id="cad-site" tabIndex={-1} autoComplete="off" value={f.site} onChange={set('site')} />
         </div>
+
+        <label className="cad-aceite" htmlFor="cad-aceite">
+          <input
+            ref={(el) => { refs.current.aceite = el; }} id="cad-aceite" type="checkbox" checked={f.aceite}
+            onChange={(e) => setF((x) => ({ ...x, aceite: e.target.checked }))}
+            aria-invalid={erro.campo === 'aceite' ? 'true' : undefined} aria-describedby={erro.campo === 'aceite' ? 'erro-cad' : undefined}
+          />
+          <span>
+            Li e aceito os <a href="/termos" target="_blank" rel="noopener">Termos de uso</a> e a{' '}
+            <a href="/privacidade" target="_blank" rel="noopener">Política de privacidade</a>.
+          </span>
+        </label>
 
         {erro.msg && <p className="ent-erro" id="erro-cad" role="alert">{erro.msg}</p>}
         <button className="ent-entrar" type="submit" disabled={enviando}>

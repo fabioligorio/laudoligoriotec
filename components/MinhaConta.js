@@ -86,6 +86,7 @@ export default function MinhaConta({ eu, empresa }) {
           </section>
         </>
       )}
+      <p className="hint conta-legal"><a href="/termos">Termos de uso</a> · <a href="/privacidade">Política de privacidade</a></p>
       <div className="conta-sair">
         <button className="btn" type="button" onClick={async () => { await fetch('/api/logout', { method: 'POST' }); window.location.href = '/login'; }}>Sair do sistema</button>
       </div>

@@ -162,6 +162,7 @@ export default function Login() {
         <p className="ent-credito">
           Sistema desenvolvido pela <b>LigorioTec</b>
           <span>Tecnologia que conecta.</span>
+          <span className="ent-legal"><a href="/termos">Termos de uso</a> · <a href="/privacidade">Privacidade</a></span>
         </p>
       </section>
 

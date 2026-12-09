@@ -4,10 +4,9 @@ import { contarTentativa, lerUsuario, gravarUsuario, gravarConta, gravarEmpresa,
 import { protegerSenha, novoId, emailValido, MIN_SENHA } from '@/lib/senha';
 import { EMPRESA_VAZIA } from '@/lib/empresa';
 import { MODELO_PADRAO } from '@/lib/defaults';
+import { VERSAO_LEGAL, DIAS_TESTE } from '@/lib/legal';
 
 export const dynamic = 'force-dynamic';
-
-const DIAS_TESTE = 14;
 
 const ipDe = (req) =>
   (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || req.headers.get('x-real-ip') || 'local';
@@ -40,17 +39,23 @@ export async function POST(req) {
   if (senha.length < MIN_SENHA) return NextResponse.json({ erro: `A senha precisa ter pelo menos ${MIN_SENHA} caracteres.`, campo: 'senha' }, { status: 400 });
   if (senha.length > 200) return NextResponse.json({ erro: 'Senha longa demais.', campo: 'senha' }, { status: 400 });
 
+  if (corpo.aceite !== true) {
+    return NextResponse.json({ erro: 'Para criar a conta, aceite os Termos de uso e a Política de privacidade.', campo: 'aceite' }, { status: 400 });
+  }
+
   if (await lerUsuario(email)) {
     return NextResponse.json({ erro: 'Já existe uma conta com esse e-mail. Entre com a sua senha.', campo: 'email' }, { status: 409 });
   }
 
   const agora = new Date();
+  // registro do aceite: qual versão, quando e de onde
+  const aceite = { versao: VERSAO_LEGAL, em: agora.toISOString(), ip: ipDe(req), navegador: String(req.headers.get('user-agent') || '').slice(0, 200) };
   const conta = novoId(12);
   const usuario = novoId(12);
   try {
     await gravarConta({
       id: conta, nome: empresa, dono: email, criadoEm: agora.toISOString(),
-      situacao: 'teste', testeAte: new Date(agora.getTime() + DIAS_TESTE * 86400000).toISOString(),
+      situacao: 'teste', testeAte: new Date(agora.getTime() + DIAS_TESTE * 86400000).toISOString(), aceite,
     });
     await gravarUsuario({ id: usuario, email, nome, conta, papel: 'dono', ativo: true, criadoEm: agora.toISOString(), ...(await protegerSenha(senha)) });
     // a empresa já começa com nome, responsável e WhatsApp: os documentos saem certos desde o primeiro dia
