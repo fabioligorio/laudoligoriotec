@@ -1,5 +1,6 @@
 import './globals.css';
-import { EmpresaProvider } from '@/components/Empresa';
+import { EmpresaProvider, PessoaProvider } from '@/components/Empresa';
+import { sessaoAtual } from '@/lib/sessao';
 import { empresaAtual } from '@/lib/empresaServidor';
 
 export const metadata = {
@@ -10,7 +11,8 @@ export const metadata = {
 export const viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: '#0B0F0D' };
 
 export default async function RootLayout({ children }) {
-  const empresa = await empresaAtual();
+  const [empresa, s] = await Promise.all([empresaAtual(), sessaoAtual().catch(() => null)]);
+  const pessoa = s ? { nome: s.nome, papel: s.papel, admin: !!s.admin } : null;
   return (
     <html lang="pt-BR">
       <head>
@@ -22,7 +24,7 @@ export default async function RootLayout({ children }) {
           href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700&family=Allura&display=swap"
         />
       </head>
-      <body><EmpresaProvider valor={empresa}>{children}</EmpresaProvider></body>
+      <body><PessoaProvider valor={pessoa}><EmpresaProvider valor={empresa}>{children}</EmpresaProvider></PessoaProvider></body>
     </html>
   );
 }

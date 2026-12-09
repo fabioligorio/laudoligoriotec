@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Logo } from './Marca';
+import { usePessoa } from './Empresa';
 
 async function sair() {
   await fetch('/api/logout', { method: 'POST' });
@@ -22,21 +23,27 @@ const SECOES = [
   { href: '/solicitacoes', nome: 'Visitas', icone: Calendario, fixa: true },
   { href: '/laudos', nome: 'Ordens', icone: Prancheta, fixa: true },
   { href: '/propostas', nome: 'Propostas', icone: Pasta, fixa: true },
-  { href: '/financeiro', nome: 'Financeiro' },
+  { href: '/financeiro', nome: 'Financeiro', dono: true },
   { href: '/clientes', nome: 'Clientes' },
-  { href: '/empresa', nome: 'Minha empresa' },
+  { href: '/empresa', nome: 'Minha empresa', dono: true },
+  { href: '/equipe', nome: 'Equipe', dono: true },
+  { href: '/conta', nome: 'Minha conta', so: 'celular' },
 ];
 
 const ativa = (href, caminho) => (href === '/' ? caminho === '/' : caminho === href || caminho.startsWith(href + '/'));
 
 // Menu das telas internas: no computador, as seções no cabeçalho; no celular, barra fixa embaixo
-// (Início, Visitas, Ordens de serviço, Propostas e "Mais" com Financeiro, Clientes e Sair).
+// (Início, Visitas, Ordens de serviço, Propostas e "Mais" com o resto, Minha conta e Sair).
+// O técnico não vê as seções só do dono (Financeiro, Minha empresa, Equipe).
 export default function Menu() {
   const caminho = usePathname() || '/';
+  const pessoa = usePessoa();
+  const dono = !pessoa || pessoa.papel === 'dono';
+  const SECOES_VISIVEIS = SECOES.filter((s) => dono || !s.dono);
   const [mais, setMais] = useState(false);
   const painel = useRef(null);
   const botao = useRef(null);
-  const extras = SECOES.filter((s) => !s.fixa);
+  const extras = SECOES_VISIVEIS.filter((s) => !s.fixa);
   const emExtra = extras.some((s) => ativa(s.href, caminho));
 
   useEffect(() => setMais(false), [caminho]);
@@ -66,12 +73,15 @@ export default function Menu() {
         <div className="topo-in">
           <Link className="marca-link" href="/" aria-label="LigorioTec, início"><Logo escuro altura={34} /></Link>
           <nav className="menu-topo so-desktop" aria-label="Seções do sistema">
-            {SECOES.map((s) => (
+            {SECOES_VISIVEIS.filter((s) => s.so !== 'celular').map((s) => (
               <Link key={s.href} href={s.href} aria-current={atual(s.href)}>{s.nome}</Link>
             ))}
           </nav>
           <span className="sp" />
-          <button className="btn ghost so-desktop" type="button" onClick={sair}>Sair</button>
+          {/* quem está logado; em Minha conta ficam a senha e o Sair */}
+          <Link className="btn ghost so-desktop topo-conta" href="/conta" aria-current={atual('/conta')} title="Minha conta e sair">
+            {pessoa?.nome ? pessoa.nome.split(' ')[0] : 'Minha conta'}
+          </Link>
         </div>
       </header>
 
@@ -84,7 +94,7 @@ export default function Menu() {
             <button type="button" onClick={sair}>Sair</button>
           </div>
         )}
-        {SECOES.filter((s) => s.fixa).map(({ href, nome, icone: Icone }) => (
+        {SECOES_VISIVEIS.filter((s) => s.fixa).map(({ href, nome, icone: Icone }) => (
           <Link key={href} href={href} aria-current={atual(href)}><Icone /><span>{nome}</span></Link>
         ))}
         <button

@@ -12,6 +12,13 @@ export function EmpresaProvider({ valor, children }) {
 
 export const useEmpresa = () => useContext(Contexto);
 
+// Quem está usando o sistema: { nome, papel, admin } (null nas páginas públicas)
+const ContextoPessoa = createContext(null);
+export function PessoaProvider({ valor, children }) {
+  return <ContextoPessoa.Provider value={valor}>{children}</ContextoPessoa.Provider>;
+}
+export const usePessoa = () => useContext(ContextoPessoa);
+
 // Marca da empresa nos documentos e nas páginas do cliente:
 // a imagem enviada em "Minha empresa"; sem imagem, o logo da LigorioTec (se for ela) ou o nome escrito.
 export function MarcaEmpresa({ escuro = false, altura = 40, e: dada }) {

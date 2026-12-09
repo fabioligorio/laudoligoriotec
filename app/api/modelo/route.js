@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { lerModelo, gravarModelo } from '@/lib/store';
 import { MODELO_PADRAO } from '@/lib/defaults';
 import { limparModelo } from '@/lib/seguranca';
-import { semLogin } from '@/lib/sessao';
+import { semLogin, semDono } from '@/lib/sessao';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,7 +13,7 @@ export async function GET() {
 }
 
 export async function PUT(req) {
-  const negado = await semLogin();
+  const negado = await semDono();
   if (negado) return negado;
   const body = await req.json().catch(() => null);
   if (!body || typeof body !== 'object') {

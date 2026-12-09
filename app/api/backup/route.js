@@ -5,7 +5,7 @@ import { hojeISO } from '@/lib/defaults';
 import { limparRelatorio, limparModelo } from '@/lib/seguranca';
 import { MODELO_PADRAO } from '@/lib/defaults';
 import { STATUS } from '@/lib/status';
-import { semLogin } from '@/lib/sessao';
+import { semDono } from '@/lib/sessao';
 
 const CAMPOS = [
   'tipo', 'categoria', 'servico', 'local',
@@ -23,7 +23,7 @@ export const maxDuration = 60;
 
 // GET: baixa um arquivo com todos os relatórios e o modelo
 export async function GET() {
-  const negado = await semLogin();
+  const negado = await semDono();
   if (negado) return negado;
   const dados = {
     sistema: 'ligoriotec-laudos',
@@ -72,7 +72,7 @@ async function converterFotos(r) {
 // para não passar do limite de tamanho de envio da Vercel).
 // body: { relatorio } ou { modelo, substituirModelo }
 export async function POST(req) {
-  const negado = await semLogin();
+  const negado = await semDono();
   if (negado) return negado;
   const body = await req.json().catch(() => null);
   if (!body) return NextResponse.json({ erro: 'Arquivo inválido.' }, { status: 400 });
