@@ -1,15 +1,16 @@
 import PropostaCliente from '@/components/PropostaCliente';
 import { propostaPorToken } from '@/lib/store';
 import { propostaParaCliente, numeroProposta } from '@/lib/propostas';
-import { MarcaEmpresa } from '@/components/Empresa';
-import { empresaAtual } from '@/lib/empresaServidor';
+import { MarcaEmpresa, EmpresaProvider } from '@/components/Empresa';
+import { empresaDoLink } from '@/lib/empresaServidor';
 import { linkZap, zapVisivel } from '@/lib/empresa';
 
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ params }) {
   params = await params;
-  const [p, e] = await Promise.all([propostaPorToken(params.token), empresaAtual()]);
+  const p = await propostaPorToken(params.token);
+  const e = await empresaDoLink(p, 'proposta', params.token);
   return {
     title: { absolute: p ? `Proposta ${numeroProposta(p)} · ${e.nome}` : e.nome },
     robots: { index: false, follow: false },
@@ -19,7 +20,8 @@ export async function generateMetadata({ params }) {
 // Página pública da proposta, aberta pelo link enviado ao cliente
 export default async function Pagina({ params }) {
   params = await params;
-  const [p, e] = await Promise.all([propostaPorToken(params.token), empresaAtual()]);
+  const p = await propostaPorToken(params.token);
+  const e = await empresaDoLink(p, 'proposta', params.token);
   if (!p) {
     return (
       <main className="login">
@@ -34,5 +36,5 @@ export default async function Pagina({ params }) {
       </main>
     );
   }
-  return <PropostaCliente p={propostaParaCliente(p)} token={params.token} />;
+  return <EmpresaProvider valor={e}><PropostaCliente p={propostaParaCliente(p)} token={params.token} /></EmpresaProvider>;
 }

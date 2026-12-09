@@ -15,7 +15,7 @@ const quando = (iso) => {
   return isNaN(d) ? '' : d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 };
 
-export default function Solicitacoes({ inicial }) {
+export default function Solicitacoes({ inicial, formulario = '/visita' }) {
   const empresa = useEmpresa();
   const router = useRouter();
   const [lista, setLista] = useState(inicial);
@@ -69,7 +69,7 @@ export default function Solicitacoes({ inicial }) {
 
   const [origem, setOrigem] = useState('');
   useEffect(() => setOrigem(window.location.origin), []);
-  const linkForm = `${origem}/visita`;
+  const linkForm = `${origem}${formulario}`;
   const abertas = (v) => v.status === 'nova' || v.status === 'agendada';
   const visiveis = lista.filter((v) => (filtro === 'abertas' ? abertas(v) : filtro === 'todas' ? true : v.status === filtro));
   const conta = (k) => lista.filter((v) => (k === 'abertas' ? abertas(v) : k === 'todas' ? true : v.status === k)).length;
@@ -145,7 +145,7 @@ export default function Solicitacoes({ inicial }) {
           </div>
           <div className="vis-link-acoes">
             <button type="button" className="btn primary" onClick={copiarLink}>{copiado ? 'Link copiado ✓' : 'Copiar link'}</button>
-            <a className="btn" href="/visita" target="_blank" rel="noopener">Ver formulário</a>
+            <a className="btn" href={formulario} target="_blank" rel="noopener">Ver formulário</a>
           </div>
         </div>
 

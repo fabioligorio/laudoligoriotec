@@ -71,13 +71,20 @@ function FolhaExemplo() {
 }
 
 export default function Login() {
+  const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
   const [erro, setErro] = useState('');
   const [enviando, setEnviando] = useState(false);
   const campo = useRef(null);
+  const campoEmail = useRef(null);
 
   async function entrar(e) {
     e.preventDefault();
+    if (!email.trim()) {
+      setErro('Digite o seu e-mail.');
+      campoEmail.current?.focus();
+      return;
+    }
     if (!senha) {
       setErro('Digite a senha.');
       campo.current?.focus();
@@ -89,7 +96,7 @@ export default function Login() {
       const res = await fetch('/api/login', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ senha }),
+        body: JSON.stringify({ email, senha }),
       });
       if (res.ok) {
         window.location.href = '/';
@@ -109,7 +116,7 @@ export default function Login() {
       <section className="ent-texto" aria-labelledby="t-titulo">
         <div className="ent-topo-movel">
           <Logo escuro altura={30} />
-          <a href="#senha">Já usa? Entrar</a>
+          <a href="#email">Já usa? Entrar</a>
         </div>
         <h1 id="t-titulo">Ordem de serviço com cara de <em>empresa</em>, feita no celular.</h1>
         <p className="ent-lead">
@@ -121,12 +128,11 @@ export default function Login() {
           <li><b>Orçamento com peças, fotos e garantia</b>, somado sozinho.</li>
           <li><b>Link do cliente</b> com fotos, vídeos, orçamento e PIX.</li>
         </ul>
-        <a className="ent-cta" href={linkTeste} target="_blank" rel="noopener noreferrer">
-          <Conversa />
-          Pedir um teste pelo WhatsApp
+        <a className="ent-cta" href="/cadastro">
+          Testar grátis por 14 dias
         </a>
         <p className="ent-num">
-          Ou chame no <a href={linkTeste} target="_blank" rel="noopener noreferrer">{ZAP_VISIVEL}</a>. Os detalhes do teste a gente combina na conversa.
+          Sem cartão de crédito. Prefere conversar antes? <a href={linkTeste} target="_blank" rel="noopener noreferrer"><Conversa /> {ZAP_VISIVEL}</a>
         </p>
       </section>
 
@@ -135,6 +141,12 @@ export default function Login() {
         <form onSubmit={entrar} className="ent-form" id="entrar">
           <h2 id="t-entrar">Entrar</h2>
           <p className="ent-form-sub">Para quem já usa o sistema.</p>
+          <label htmlFor="email">E-mail</label>
+          <input
+            ref={campoEmail} id="email" type="email" autoComplete="username" inputMode="email"
+            value={email} onChange={(e) => setEmail(e.target.value)}
+            aria-invalid={erro ? 'true' : undefined} aria-describedby={erro ? 'erro-login' : undefined}
+          />
           <label htmlFor="senha">Senha</label>
           <input
             ref={campo} id="senha" type="password" autoComplete="current-password"
@@ -145,6 +157,7 @@ export default function Login() {
           <button className="ent-entrar" type="submit" disabled={enviando}>
             {enviando ? 'Entrando…' : 'Entrar'}
           </button>
+          <p className="ent-novo">Ainda não tem conta? <a href="/cadastro">Criar conta grátis</a></p>
         </form>
         <p className="ent-credito">
           Sistema desenvolvido pela <b>LigorioTec</b>

@@ -44,6 +44,6 @@ export async function POST(req) {
   const agora = new Date().toISOString();
   // fica registrado quem aprovou, quando e de qual endereço de internet
   const aprovacao = { nome: quem, em: agora, ip, navegador: String(req.headers.get('user-agent') || '').slice(0, 200), ...(contratante ? { contratante } : {}) };
-  await gravarProposta({ ...p, status: 'aprovada', aprovacao, atualizadoEm: agora });
+  await gravarProposta({ ...p, status: 'aprovada', aprovacao, atualizadoEm: agora }, p.conta);
   return NextResponse.json({ aprovacao: { nome: quem, em: agora, contratante } });
 }

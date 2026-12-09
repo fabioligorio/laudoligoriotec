@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import { gravarVisita, contarTentativa } from '@/lib/store';
+import { gravarVisita, contarTentativa, lerConta, contaValida } from '@/lib/store';
+import { LEGADO } from '@/lib/auth';
 import { validarVisita } from '@/lib/visitas';
 
 export const dynamic = 'force-dynamic';
@@ -29,8 +30,14 @@ export async function POST(req) {
     return NextResponse.json({ erro: 'Muitos pedidos seguidos. Fale com a gente pelo WhatsApp.' }, { status: 429 });
   }
 
-  // teto geral por dia, para ninguém lotar o sistema com pedidos falsos
-  const hoje = await contarTentativa('visita-dia', 24 * 60 * 60).catch(() => 0);
+  // de qual empresa é o formulário (sem indicação: LigorioTec, como nos links antigos)
+  const conta = corpo.conta ? String(corpo.conta) : LEGADO;
+  if (conta !== LEGADO && !(contaValida(conta) && (await lerConta(conta)))) {
+    return NextResponse.json({ erro: 'Formulário não encontrado.' }, { status: 404 });
+  }
+
+  // teto por empresa e por dia, para ninguém lotar o sistema com pedidos falsos
+  const hoje = await contarTentativa(conta === LEGADO ? 'visita-dia' : `visita-dia:${conta}`, 24 * 60 * 60).catch(() => 0);
   if (hoje > 100) {
     return NextResponse.json({ erro: 'Não foi possível enviar agora. Fale com a gente pelo WhatsApp.' }, { status: 429 });
   }
@@ -41,7 +48,7 @@ export async function POST(req) {
   const agora = new Date().toISOString();
   const v = { id: crypto.randomUUID(), ...dados, status: 'nova', obs: '', relatorioId: '', criadoEm: agora, atualizadoEm: agora };
   try {
-    await gravarVisita(v);
+    await gravarVisita(v, conta);
   } catch {
     return NextResponse.json({ erro: 'Não foi possível enviar agora. Fale com a gente pelo WhatsApp.' }, { status: 500 });
   }

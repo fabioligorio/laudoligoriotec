@@ -1,0 +1,102 @@
+'use client';
+import { useRef, useState } from 'react';
+import { Logo } from '@/components/Marca';
+
+const CAMPOS = ['empresa', 'nome', 'zap', 'email', 'senha'];
+
+// (41) 99999-9999 enquanto digita
+function mascara(v) {
+  const d = String(v).replace(/\D/g, '').slice(0, 11);
+  if (d.length <= 2) return d;
+  if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
+  if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+  return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+}
+
+export default function Cadastro() {
+  const [f, setF] = useState({ empresa: '', nome: '', zap: '', email: '', senha: '', site: '' });
+  const [erro, setErro] = useState({ msg: '', campo: '' });
+  const [enviando, setEnviando] = useState(false);
+  const refs = useRef({});
+  const set = (k) => (e) => setF((x) => ({ ...x, [k]: k === 'zap' ? mascara(e.target.value) : e.target.value }));
+
+  function falha(msg, campo) {
+    setErro({ msg, campo });
+    refs.current[campo]?.focus();
+  }
+
+  async function criar(e) {
+    e.preventDefault();
+    if (f.empresa.trim().length < 2) return falha('Informe o nome da sua empresa.', 'empresa');
+    if (f.nome.trim().length < 2) return falha('Informe o seu nome.', 'nome');
+    if (f.zap.replace(/\D/g, '').length < 10) return falha('Informe o WhatsApp com DDD.', 'zap');
+    if (!/^\S+@\S+\.\S+$/.test(f.email.trim())) return falha('Confira o e-mail: ele será o seu login.', 'email');
+    if (f.senha.length < 8) return falha('A senha precisa ter pelo menos 8 caracteres.', 'senha');
+    setErro({ msg: '', campo: '' });
+    setEnviando(true);
+    try {
+      const res = await fetch('/api/cadastro', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(f),
+      });
+      if (res.ok) {
+        window.location.href = '/empresa?bemvindo=1';
+        return;
+      }
+      const j = await res.json().catch(() => ({}));
+      falha(j.erro || 'Não foi possível criar a conta.', CAMPOS.includes(j.campo) ? j.campo : '');
+    } catch {
+      falha('Sem conexão. Confira a internet e tente de novo.', '');
+    }
+    setEnviando(false);
+  }
+
+  const campo = (k, rotulo, props = {}) => (
+    <>
+      <label htmlFor={`cad-${k}`}>{rotulo}</label>
+      <input
+        ref={(el) => { refs.current[k] = el; }} id={`cad-${k}`} value={f[k]} onChange={set(k)}
+        aria-invalid={erro.campo === k ? 'true' : undefined}
+        aria-describedby={erro.campo === k ? 'erro-cad' : props['aria-describedby']}
+        {...props}
+      />
+    </>
+  );
+
+  return (
+    <main className="cadastro">
+      <div className="cad-topo">
+        <Logo escuro altura={30} />
+        <span>Já tem conta? <a href="/login#email">Entrar</a></span>
+      </div>
+      <form onSubmit={criar} className="ent-form" noValidate>
+        <h1>Criar conta grátis</h1>
+        <p className="ent-form-sub">14 dias para testar tudo, sem cartão de crédito.</p>
+
+        {campo('empresa', 'Nome da empresa', { autoComplete: 'organization', 'aria-describedby': 'dica-empresa' })}
+        <p className="dica" id="dica-empresa">Como o seu cliente conhece você. Sai nas ordens e orçamentos.</p>
+        <div className="cad-par">
+          <div>{campo('nome', 'Seu nome', { autoComplete: 'name' })}</div>
+          <div>{campo('zap', 'WhatsApp', { type: 'tel', inputMode: 'tel', autoComplete: 'tel-national', placeholder: '(00) 00000-0000' })}</div>
+        </div>
+        {campo('email', 'E-mail', { type: 'email', inputMode: 'email', autoComplete: 'email', 'aria-describedby': 'dica-email' })}
+        <p className="dica" id="dica-email">É com ele que você entra no sistema.</p>
+        {campo('senha', 'Senha', { type: 'password', autoComplete: 'new-password', 'aria-describedby': 'dica-senha' })}
+        <p className="dica" id="dica-senha">Pelo menos 8 caracteres.</p>
+
+        <div className="cad-robo" aria-hidden="true">
+          <label htmlFor="cad-site">Deixe em branco</label>
+          <input id="cad-site" tabIndex={-1} autoComplete="off" value={f.site} onChange={set('site')} />
+        </div>
+
+        {erro.msg && <p className="ent-erro" id="erro-cad" role="alert">{erro.msg}</p>}
+        <button className="ent-entrar" type="submit" disabled={enviando}>
+          {enviando ? 'Criando a sua conta…' : 'Criar conta e começar'}
+        </button>
+        <p className="cad-termos">Os dados que você cadastrar são só seus: cada empresa vê apenas as próprias ordens, clientes e orçamentos.</p>
+      </form>
+      <p className="ent-credito">Sistema desenvolvido pela <b>LigorioTec</b></p>
+    </main>
+  );
+}

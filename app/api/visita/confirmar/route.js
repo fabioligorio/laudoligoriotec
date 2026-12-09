@@ -22,7 +22,7 @@ export async function POST(req) {
   if (v.status === 'cancelada') return NextResponse.json({ erro: 'Esta visita foi cancelada.' }, { status: 409 });
   if (!v.confirmadoEm) {
     const agora = new Date().toISOString();
-    await gravarVisita({ ...v, confirmadoEm: agora, atualizadoEm: agora });
+    await gravarVisita({ ...v, confirmadoEm: agora, atualizadoEm: agora }, v.conta);
     return NextResponse.json({ confirmadoEm: agora });
   }
   return NextResponse.json({ confirmadoEm: v.confirmadoEm });

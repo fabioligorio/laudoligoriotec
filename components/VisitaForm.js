@@ -27,7 +27,7 @@ const amanha = () => {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 };
 
-export default function VisitaForm() {
+export default function VisitaForm({ conta = '' }) {
   const e = useEmpresa();
   const vazio = { ...VAZIO, cidade: e.cidade || '' }; // a cidade da empresa já vem preenchida
   const [f, setF] = useState(vazio);
@@ -45,7 +45,7 @@ export default function VisitaForm() {
       const res = await fetch('/api/visita', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(f),
+        body: JSON.stringify({ ...f, conta }),
       });
       const j = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(j.erro || 'Não foi possível enviar.');

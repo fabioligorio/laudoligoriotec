@@ -1,7 +1,7 @@
 import ClientePagina from '@/components/ClientePagina';
 import { relatorioPorToken } from '@/lib/store';
-import { MarcaEmpresa } from '@/components/Empresa';
-import { empresaAtual } from '@/lib/empresaServidor';
+import { MarcaEmpresa, EmpresaProvider } from '@/components/Empresa';
+import { empresaDoLink } from '@/lib/empresaServidor';
 import { linkZap, zapVisivel } from '@/lib/empresa';
 import { numero } from '@/lib/format';
 import { paraCliente } from '@/lib/seguranca';
@@ -10,7 +10,8 @@ export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ params }) {
   params = await params;
-  const [r, e] = await Promise.all([relatorioPorToken(params.token), empresaAtual()]);
+  const r = await relatorioPorToken(params.token);
+  const e = await empresaDoLink(r, 'relatorio', params.token);
   return {
     title: { absolute: r ? `Laudo e orçamento ${numero(r)} · ${e.nome}` : `Link indisponível · ${e.nome}` },
     robots: { index: false, follow: false },
@@ -20,7 +21,8 @@ export async function generateMetadata({ params }) {
 // Página pública que o cliente abre pelo link (não pede senha)
 export default async function PaginaCliente({ params }) {
   params = await params;
-  const [r, e] = await Promise.all([relatorioPorToken(params.token), empresaAtual()]);
+  const r = await relatorioPorToken(params.token);
+  const e = await empresaDoLink(r, 'relatorio', params.token);
   if (!r) {
     return (
       <main className="login">
@@ -35,5 +37,5 @@ export default async function PaginaCliente({ params }) {
       </main>
     );
   }
-  return <ClientePagina r={paraCliente(r)} token={params.token} />;
+  return <EmpresaProvider valor={e}><ClientePagina r={paraCliente(r)} token={params.token} /></EmpresaProvider>;
 }

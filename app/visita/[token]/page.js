@@ -1,19 +1,21 @@
 import VisitaCliente from '@/components/VisitaCliente';
 import { visitaPorToken } from '@/lib/store';
-import { MarcaEmpresa } from '@/components/Empresa';
-import { empresaAtual } from '@/lib/empresaServidor';
+import { MarcaEmpresa, EmpresaProvider } from '@/components/Empresa';
+import { empresaDoLink } from '@/lib/empresaServidor';
 import { linkZap, zapVisivel } from '@/lib/empresa';
 
 export const dynamic = 'force-dynamic';
-export async function generateMetadata() {
-  const e = await empresaAtual();
+export async function generateMetadata({ params }) {
+  params = await params;
+  const e = await empresaDoLink(await visitaPorToken(params.token), 'visita', params.token);
   return { title: { absolute: `Visita técnica · ${e.nome}` }, robots: { index: false, follow: false } };
 }
 
 // Página pública da visita, aberta pelo link que você manda ao cliente
 export default async function Pagina({ params }) {
   params = await params;
-  const [v, e] = await Promise.all([visitaPorToken(params.token), empresaAtual()]);
+  const v = await visitaPorToken(params.token);
+  const e = await empresaDoLink(v, 'visita', params.token);
   if (!v) {
     return (
       <main className="login">
@@ -35,5 +37,5 @@ export default async function Pagina({ params }) {
     dia: v.dia, periodo: v.periodo, agendaDia: v.agendaDia || '', agendaHora: v.agendaHora || '',
     taxa: v.taxa || '', status: v.status, confirmadoEm: v.confirmadoEm || null,
   };
-  return <VisitaCliente v={publico} token={params.token} />;
+  return <EmpresaProvider valor={e}><VisitaCliente v={publico} token={params.token} /></EmpresaProvider>;
 }

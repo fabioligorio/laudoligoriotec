@@ -1,20 +1,22 @@
 import PortalCliente from '@/components/PortalCliente';
 import { clientePorToken } from '@/lib/store';
 import { portalDoCliente } from '@/lib/portal';
-import { MarcaEmpresa } from '@/components/Empresa';
-import { empresaAtual } from '@/lib/empresaServidor';
+import { MarcaEmpresa, EmpresaProvider } from '@/components/Empresa';
+import { empresaDoLink } from '@/lib/empresaServidor';
 import { linkZap, zapVisivel } from '@/lib/empresa';
 
 export const dynamic = 'force-dynamic';
-export async function generateMetadata() {
-  const e = await empresaAtual();
+export async function generateMetadata({ params }) {
+  params = await params;
+  const e = await empresaDoLink(await clientePorToken(params.token), 'cliente', params.token);
   return { title: { absolute: `Seus atendimentos · ${e.nome}` }, robots: { index: false, follow: false } };
 }
 
 // Link único do cliente: tudo o que ele tem com a empresa, num lugar só
 export default async function Pagina({ params }) {
   params = await params;
-  const [c, e] = await Promise.all([clientePorToken(params.token), empresaAtual()]);
+  const c = await clientePorToken(params.token);
+  const e = await empresaDoLink(c, 'cliente', params.token);
   if (!c) {
     return (
       <main className="login">
@@ -29,5 +31,5 @@ export default async function Pagina({ params }) {
       </main>
     );
   }
-  return <PortalCliente nome={c.nome} empresa={e} {...(await portalDoCliente(c))} />;
+  return <EmpresaProvider valor={e}><PortalCliente nome={c.nome} empresa={e} {...(await portalDoCliente(c))} /></EmpresaProvider>;
 }

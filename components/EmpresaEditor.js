@@ -5,7 +5,7 @@ import { MarcaEmpresa } from './Empresa';
 import { TIPOS_PIX, identificacao, zapVisivel, apresentacao } from '@/lib/empresa';
 
 // "Minha empresa": quem aparece para o cliente nos documentos, nos links e nas mensagens
-export default function EmpresaEditor({ inicial }) {
+export default function EmpresaEditor({ inicial, bemvindo = false }) {
   const [e, setE] = useState(inicial);
   const [estado, setEstado] = useState({ tipo: '', msg: '' });
   const [enviando, setEnviando] = useState(false);
@@ -49,6 +49,12 @@ export default function EmpresaEditor({ inicial }) {
 
   return (
     <form className="empresa" onSubmit={salvar}>
+      {bemvindo && (
+        <div className="emp-boas" role="status">
+          <h2>Sua conta está pronta.</h2>
+          <p>Complete os dados da empresa abaixo: eles saem nas ordens de serviço, nos orçamentos e no link do cliente. Depois é só <a href="/laudos?novo=1">abrir a primeira ordem de serviço</a>.</p>
+        </div>
+      )}
       <div className="emp-cab">
         <div className="lista-titulo">
           <h2>Minha empresa</h2>

@@ -2,14 +2,13 @@
 // que a Vercel aceita numa requisição comum). Esta rota só gera a autorização de envio.
 import { NextResponse } from 'next/server';
 import { handleUpload } from '@vercel/blob/client';
-import { COOKIE, sessaoValida } from '@/lib/auth';
+import { COOKIE, lerSessao, segredo } from '@/lib/auth';
 
 export const runtime = 'nodejs';
 
 async function logado(req) {
-  const senha = process.env.APP_PASSWORD;
-  if (!senha) return process.env.NODE_ENV !== 'production';
-  return sessaoValida(req.cookies.get(COOKIE)?.value, senha);
+  if (await lerSessao(req.cookies.get(COOKIE)?.value, segredo())) return true;
+  return !process.env.APP_PASSWORD && process.env.NODE_ENV !== 'production';
 }
 
 export async function POST(req) {

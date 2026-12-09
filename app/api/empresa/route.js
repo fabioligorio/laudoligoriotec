@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { gravarEmpresa } from '@/lib/store';
-import { completa, limparEmpresa } from '@/lib/empresa';
+import { limparEmpresa } from '@/lib/empresa';
 import { empresaAtual } from '@/lib/empresaServidor';
 import { semLogin } from '@/lib/sessao';
 
@@ -19,7 +19,8 @@ export async function PUT(req) {
   if (!body || typeof body !== 'object') {
     return NextResponse.json({ erro: 'Dados inválidos.' }, { status: 400 });
   }
-  const e = completa(limparEmpresa(body));
+  // o que não veio no pedido continua como estava
+  const e = { ...(await empresaAtual()), ...limparEmpresa(body) };
   if (!e.nome.trim()) return NextResponse.json({ erro: 'Informe o nome da empresa.' }, { status: 400 });
   try {
     await gravarEmpresa(e);

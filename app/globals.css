@@ -171,15 +171,20 @@ textarea { resize: vertical; min-height: 64px; line-height: 1.5; field-sizing: c
 .ent-form h2 { font: 700 40px/1.05 var(--f-disp); letter-spacing: -.03em; margin: 0; }
 .ent-form-sub { margin: 10px 0 32px; font-size: 15px; color: var(--cinza-claro); }
 .ent-form label { font: 500 14px var(--f-ui); color: var(--cinza-claro); margin-bottom: 8px; }
-.ent-form input[type=password] { height: 52px; font-size: 16px; color: #fff; background: #141a17; border: 1px solid #2c3732; border-radius: 12px; padding: 0 16px; caret-color: var(--verde); }
-.ent-form input[type=password]:hover { border-color: #46534c; }
-.ent-form input[type=password]:focus { border-color: var(--verde); box-shadow: 0 0 0 3px rgba(20, 224, 122, .22); }
+.ent-form input { height: 52px; font-size: 16px; color: #fff; background: #141a17; border: 1px solid #2c3732; border-radius: 12px; padding: 0 16px; caret-color: var(--verde); }
+.ent-form input:hover { border-color: #46534c; }
+.ent-form input:focus { border-color: var(--verde); box-shadow: 0 0 0 3px rgba(20, 224, 122, .22); }
 .ent-form input[aria-invalid="true"] { border-color: #ff8a80; }
 .ent-erro { margin: 10px 0 0; font-size: 14px; color: #ff8a80; }
 .ent-entrar { margin-top: 16px; height: 52px; border: 0; border-radius: 12px; background: var(--verde); color: var(--preto); font: 600 16px var(--f-ui); cursor: pointer; transition: background-color .15s, transform .15s; }
 .ent-entrar:hover:not(:disabled) { background: #3bea94; }
 .ent-entrar:active:not(:disabled) { transform: translateY(1px); }
 .ent-entrar:disabled { opacity: .65; cursor: progress; }
+.ent-form input + label { margin-top: 18px; }
+.ent-form .dica { margin: 6px 0 0; font-size: 13px; color: var(--cinza-claro); }
+.ent-form .dica + label { margin-top: 18px; }
+.ent-novo { margin: 20px 0 0; font-size: 14px; color: var(--cinza-claro); }
+.ent-novo a { color: var(--verde); font-weight: 600; text-underline-offset: 3px; }
 .ent-porta :focus-visible { outline: 2px solid var(--verde); outline-offset: 3px; }
 .ent-credito { margin: 0; font-size: 13px; line-height: 1.5; color: var(--cinza-claro); }
 .ent-credito b { color: #fff; font-weight: 600; }
@@ -199,7 +204,8 @@ textarea { resize: vertical; min-height: 64px; line-height: 1.5; field-sizing: c
 .ent-cta:hover { transform: translateY(-2px); box-shadow: 0 18px 32px -14px rgba(11, 15, 13, .6); }
 .ent-cta:focus-visible { outline: 3px solid var(--verde-fundo); outline-offset: 3px; }
 .ent-num { margin: 16px 0 0; font-size: 14px; line-height: 1.5; color: var(--grafite); }
-.ent-num a { color: var(--verde-fundo); font-weight: 600; text-underline-offset: 3px; }
+.ent-num a { display: inline-flex; align-items: center; gap: 4px; vertical-align: bottom; color: var(--verde-fundo); font-weight: 600; text-underline-offset: 3px; }
+.ent-num a svg { width: 18px; height: 18px; }
 
 /* folha de exemplo: a OS em miniatura */
 .ent-folha { grid-area: folha; align-self: center; margin: 0; padding: 40px clamp(24px, 3vw, 56px) 40px 0; }
@@ -240,6 +246,20 @@ textarea { resize: vertical; min-height: 64px; line-height: 1.5; field-sizing: c
 @keyframes fx-chega { from { transform: rotate(4deg) translateY(18px); } }
 @keyframes fx-escreve { from { background-color: rgba(20, 224, 122, .28); } to { background-color: rgba(20, 224, 122, 0); } }
 @keyframes fx-carimba { from { transform: scale(1.35) rotate(-7deg); } }
+
+/* ---------- cadastro de empresa nova (/cadastro) ---------- */
+.cadastro { min-height: 100vh; min-height: 100dvh; background: var(--preto); color: #fff; display: flex; flex-direction: column; align-items: center; padding: clamp(28px, 6vh, 64px) 24px; }
+.cadastro .ent-form { margin: auto; max-width: 420px; }
+.cadastro .ent-form h1 { font: 700 clamp(30px, 4vw, 40px)/1.05 var(--f-disp); letter-spacing: -.03em; margin: 0; }
+.cadastro .cad-topo { width: 100%; max-width: 420px; display: flex; justify-content: space-between; align-items: center; gap: 16px; font-size: 14px; }
+.cadastro .cad-topo a { color: var(--verde); font-weight: 600; text-underline-offset: 3px; }
+.cadastro .cad-par { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+.cadastro .cad-par { margin-top: 18px; }
+.cadastro .cad-par > div { display: flex; flex-direction: column; min-width: 0; }
+.cadastro .cad-par + label { margin-top: 18px; }
+.cadastro .cad-termos { margin: 14px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--cinza-claro); }
+.cad-robo { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+@media (max-width: 480px) { .cadastro .cad-par { grid-template-columns: 1fr; } .cadastro .cad-par > div + div { margin-top: 18px; } }
 
 /* telas médias: folha passa para baixo do texto */
 @media (max-width: 1199px) {
@@ -1256,6 +1276,10 @@ body[data-imprimir="L"] .impressao .folha-O, body[data-imprimir="O"] .impressao 
 .emp-logo-acoes label.btn[aria-disabled] { opacity: .5; pointer-events: none; }
 .emp-cidade { grid-template-columns: 1fr 80px; }
 .emp-pix { grid-template-columns: 170px 1fr; }
+.emp-boas { background: var(--soft); border-radius: var(--raio); padding: 18px 20px; margin-bottom: 18px; }
+.emp-boas h2 { font: 700 20px var(--f-disp); letter-spacing: -.02em; margin: 0 0 6px; }
+.emp-boas p { margin: 0; font-size: 14.5px; line-height: 1.5; color: #27302c; }
+.emp-boas a { color: var(--verde-fundo); font-weight: 600; }
 .emp-fim { display: flex; justify-content: flex-end; align-items: center; gap: 12px; }
 .emp-previa { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 10px; }
 .emp-previa-escuro { background: var(--preto); border-radius: var(--raio); padding: 20px; display: flex; align-items: center; min-height: 78px; }
