@@ -1,10 +1,12 @@
 import Inicio from '@/components/Inicio';
-import { listarRelatorios, listarVisitas, listarPropostas, listarClientes } from '@/lib/store';
+import { listarRelatorios, listarVisitas, listarPropostas, listarClientes, lerCatalogo } from '@/lib/store';
+import { empresaAtual } from '@/lib/empresaServidor';
 import { resumoProposta, STATUS_PROPOSTA } from '@/lib/propostas';
 import { dataDoConcluido, noPeriodo } from '@/lib/periodo';
 import { zapDoCliente, STATUS_VISITA } from '@/lib/visitas';
 import { rotuloStatus } from '@/lib/status';
 import { exigirLogin } from '@/lib/sessao';
+import { LEGADO } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 // só as telas internas podem ser instaladas como app (a página do cliente abre direto no navegador)
@@ -32,13 +34,26 @@ const normal = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').t
 const digitos = (s) => String(s || '').replace(/\D/g, '');
 
 export default async function Pagina() {
-  await exigirLogin();
+  const sessao = await exigirLogin();
   const [rel, vis, props, clis] = await Promise.all([
     seguro(listarRelatorios()), seguro(listarVisitas()), seguro(listarPropostas()), seguro(listarClientes()),
   ]);
   const prop = props && props.map(resumoProposta);
   const agora = new Date();
   const hoje = diaISO(agora);
+
+  // ---- primeiros passos da conta nova (só o dono de conta nova vê; some quando tudo estiver feito) ----
+  let passos = null;
+  if (sessao.papel === 'dono' && sessao.conta !== LEGADO && rel) {
+    const [emp, cat] = await Promise.all([empresaAtual().catch(() => null), seguro(lerCatalogo())]);
+    passos = [
+      { id: 'empresa', feito: !!(emp?.pixChave && (emp?.logo || emp?.documento)), href: '/empresa', titulo: 'Complete os dados da empresa', texto: 'Logo, CNPJ ou CPF e chave PIX: saem no documento e no link do cliente.' },
+      { id: 'catalogo', feito: !!cat?.itens?.some((i) => i.valor !== '' && i.valor != null), href: '/catalogo', titulo: 'Coloque os seus preços no Catálogo', texto: 'Os serviços e peças do seu ramo já estão lá. Falta o preço de cada um.' },
+      { id: 'ordem', feito: rel.length > 0, href: '/laudos?novo=1', titulo: 'Abra a primeira ordem de serviço', texto: 'Pode ser de teste: um cliente com o seu nome e um equipamento qualquer.' },
+      { id: 'link', feito: rel.some((r) => ['aguardando', 'aprovado', 'concluido'].includes(r.status)), href: '/laudos', titulo: 'Mande o link para você mesmo', texto: 'Mude a ordem para Aguardando autorização e envie pelo WhatsApp para o seu número. Veja o que o cliente vê.' },
+    ];
+    if (passos.every((p) => p.feito)) passos = null;
+  }
 
   // ---- etapas ----
   const laudos = rel && {
@@ -139,6 +154,7 @@ export default async function Pagina() {
   return (
     <Inicio
       geradoEm={agora.toISOString()}
+      passos={passos}
       {...cabecalho(agora)}
       visitas={visitas}
       laudos={laudos}

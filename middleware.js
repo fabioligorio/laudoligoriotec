@@ -29,15 +29,21 @@ export async function middleware(req) {
   if (api) {
     return NextResponse.json({ erro: 'Sessão expirada. Entre de novo.' }, { status: 401 });
   }
+  // quem chega no endereço principal sem estar logado vê a página de vendas
+  if (req.nextUrl.pathname === '/') {
+    const vendas = req.nextUrl.clone();
+    vendas.pathname = '/conheca';
+    return NextResponse.rewrite(vendas);
+  }
   const login = req.nextUrl.clone();
   login.pathname = '/login';
   login.search = '';
   return NextResponse.redirect(login);
 }
 
-// Fica de fora (público): login, cadastro, página e PDF do cliente (/c/...), arquivos do Next,
+// Fica de fora (público): login, cadastro, página de vendas (/conheca), página e PDF do cliente (/c/...), arquivos do Next,
 // ícones, o envio de vídeos (que confere a sessão por conta própria)
 // e o formulário público de solicitação de visita (/visita e /api/visita).
 export const config = {
-  matcher: ['/((?!login|cadastro|termos|privacidade|api/login|api/cadastro|api/video|api/visita|api/proposta/|api/orcamento/|visita|c/|p/|cliente/|_next/|icon|apple-icon|favicon.ico|manifest.webmanifest|exemplo/).*)'],
+  matcher: ['/((?!login|cadastro|conheca|termos|privacidade|api/login|api/cadastro|api/video|api/visita|api/proposta/|api/orcamento/|visita|c/|p/|cliente/|_next/|icon|apple-icon|favicon.ico|manifest.webmanifest|exemplo/).*)'],
 };

@@ -343,7 +343,41 @@ function Resultados({ termo, busca }) {
 }
 
 // Página inicial: para onde você vai, o que está esperando por você e pelos clientes
-export default function Inicio({ geradoEm, saudacao, dia, atualizado, visitas, laudos, propostas, financeiro, clientes, atendidos = 0, proximas = [], proximasTotal = 0, comVoce, comVoceTotal, comVoceAdiados = 0, comCliente, comClienteTotal, busca = [], faltaVoce = [], faltaCliente = [], falhou, falhas = [] }) {
+// Primeiros passos da conta nova: quatro tarefas que se marcam sozinhas. Dá para esconder.
+function PrimeirosPassos({ passos }) {
+  const [oculto, setOculto] = useState(false);
+  useEffect(() => { setOculto(localStorage.getItem('passos-ocultos') === '1'); }, []);
+  if (oculto) return null;
+  const feitos = passos.filter((p) => p.feito).length;
+  const proximo = passos.find((p) => !p.feito);
+  return (
+    <section className="passos" aria-labelledby="t-passos">
+      <div className="passos-cab">
+        <h2 id="t-passos">Primeiros passos</h2>
+        <span className="passos-conta">{feitos} de {passos.length}</span>
+        <button type="button" className="passos-fechar" onClick={() => { localStorage.setItem('passos-ocultos', '1'); setOculto(true); }}>Esconder</button>
+      </div>
+      <div className="passos-barra" aria-hidden="true"><i style={{ width: `${(feitos / passos.length) * 100}%` }} /></div>
+      <ol>
+        {passos.map((p) => (
+          <li key={p.id} className={p.feito ? 'feito' : p === proximo ? 'agora' : ''}>
+            <span className="passos-marca" aria-hidden="true">
+              {p.feito && <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5 10 17.5 19 7.5" /></svg>}
+            </span>
+            <div>
+              {p.feito
+                ? <><b>{p.titulo}</b><span className="sr"> (feito)</span></>
+                : <Link href={p.href}><b>{p.titulo}</b></Link>}
+              {!p.feito && <p>{p.texto}</p>}
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+export default function Inicio({ passos, geradoEm, saudacao, dia, atualizado, visitas, laudos, propostas, financeiro, clientes, atendidos = 0, proximas = [], proximasTotal = 0, comVoce, comVoceTotal, comVoceAdiados = 0, comCliente, comClienteTotal, busca = [], faltaVoce = [], faltaCliente = [], falhou, falhas = [] }) {
   const router = useRouter();
   const campo = useRef(null);
   const [agora, setAgora] = useState(null);
@@ -475,6 +509,8 @@ export default function Inicio({ geradoEm, saudacao, dia, atualizado, visitas, l
 
         {/* entre um serviço e outro, a próxima visita vem antes de tudo (no desktop os botões ficam ao lado do título) */}
         <Proximas itens={proximas} total={proximasTotal} agora={agora} feita={feita} estado={estado} />
+
+        {passos && <PrimeirosPassos passos={passos} />}
 
         <div className="ini-acoes">
           <Link className="btn primary" href="/laudos?novo=1" aria-keyshortcuts="Alt+N">
