@@ -5,7 +5,7 @@ import { MarcaEmpresa, useEmpresa } from './Empresa';
 import { CreditoSistema } from './Credito';
 import { ajustarFolhas } from '@/lib/impressao';
 import { brl, fdate, numero, tituloDe, totalDoOrcamento, nomeParaSaudar } from '@/lib/format';
-import { linkZap, zapVisivel, pixParaCopiar } from '@/lib/empresa';
+import { linkZap, zapVisivel, pixParaCopiar, favorecidoPix } from '@/lib/empresa';
 import { linkSeguro, fotoSegura } from '@/lib/seguranca';
 import { codigoPix } from '@/lib/pix';
 import QRCode from 'qrcode';
@@ -74,7 +74,7 @@ function Pix({ total, e, num }) {
   const [copiado, setCopiado] = useState('');
   const [qr, setQr] = useState('');
   const chave = pixParaCopiar(e);
-  const codigo = total > 0 ? codigoPix({ chave, nome: e.razao || e.nome, cidade: e.cidade, valor: total, txid: `OS${num}` }) : '';
+  const codigo = total > 0 ? codigoPix({ chave, nome: favorecidoPix(e), cidade: e.cidade, valor: total, txid: `OS${num}` }) : '';
 
   useEffect(() => {
     if (!codigo) { setQr(''); return; }
@@ -103,14 +103,14 @@ function Pix({ total, e, num }) {
           <>
             <small>Valor a pagar</small>
             <b>R$ {brl(total)}</b>
-            <small>Favorecido: <strong>{e.razao || e.nome}</strong></small>
+            <small>Favorecido: <strong>{favorecidoPix(e)}</strong></small>
             <small>Chave PIX ({e.pixTipo}): {e.pixChave}</small>
           </>
         ) : (
           <>
             <small>Chave PIX · {e.pixTipo}</small>
             <b>{e.pixChave}</b>
-            <small>Favorecido: <strong>{e.razao || e.nome}</strong></small>
+            <small>Favorecido: <strong>{favorecidoPix(e)}</strong></small>
           </>
         )}
         <div className="cli-pix-bts" aria-live="polite">

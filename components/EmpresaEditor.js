@@ -126,6 +126,7 @@ export default function EmpresaEditor({ inicial, bemvindo = false }) {
                 </label>
                 <Texto id="e-pix" rotulo="Chave PIX" dica="vazio: o link do cliente não mostra PIX" valor={e.pixChave} onChange={(v) => set('pixChave', v)} />
               </div>
+              <Texto id="e-pixnome" rotulo="Favorecido do PIX" dica="nome do titular da chave, como aparece no banco; vazio: usa a razão social" valor={e.pixNome || ''} onChange={(v) => set('pixNome', v)} />
             </fieldset>
           </section>
 
