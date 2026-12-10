@@ -125,49 +125,36 @@ function Parada({ id, titulo, children, peca, lado, descricao }) {
   );
 }
 
+// o técnico faz-tudo marca o que ele faz e vê o catálogo se montar
+const OFICIOS = ORDEM_RAMOS.filter((k) => k !== 'geral');
 function Ramos() {
-  const [ramo, setRamo] = useState('ar');
-  const lista = useRef(null);
-  // setas, Home e End andam entre os ramos (padrão de abas)
-  function teclas(e) {
-    const i = ORDEM_RAMOS.indexOf(ramo);
-    const prox = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: ORDEM_RAMOS.length - 1 }[e.key];
-    if (prox === undefined) return;
-    e.preventDefault();
-    const k = ORDEM_RAMOS[(prox + ORDEM_RAMOS.length) % ORDEM_RAMOS.length];
-    setRamo(k);
-    lista.current?.querySelector(`#tab-${k}`)?.focus();
-  }
-  const r = RAMOS[ramo];
-  const m = modeloDoRamo(ramo);
-  const proc = m.proc.split('\n').filter(Boolean).slice(0, 5);
-  const ens = m.ensaios.split('\n').filter(Boolean).slice(0, 5);
+  const [sel, setSel] = useState(['eletrica', 'ar', 'portao']);
+  const alternar = (k) => setSel((s) => (s.includes(k) ? s.filter((x) => x !== k) : [...s, k]));
+  const grupos = OFICIOS.filter((k) => sel.includes(k)).map((k) => ({ k, nome: RAMOS[k].nome, itens: RAMOS[k].servicos.filter((n) => !/^Visita técnica$|^Diagnóstico técnico/.test(n)).slice(0, 3) }));
+  // nomes repetidos entre ramos (como Visita técnica) entram uma vez só
+  const total = new Set(OFICIOS.filter((k) => sel.includes(k)).flatMap((k) => [...RAMOS[k].servicos, ...RAMOS[k].pecas])).size;
   return (
     <div className="vd-ramos">
-      <div className="vd-ramos-lista" role="tablist" aria-label="Ramos" ref={lista} onKeyDown={teclas}>
-        {ORDEM_RAMOS.map((k) => (
-          <button
-            key={k} type="button" role="tab" id={`tab-${k}`} aria-selected={ramo === k} aria-controls="painel-ramo" tabIndex={ramo === k ? 0 : -1}
-            className={ramo === k ? 'on' : ''} onClick={() => setRamo(k)}
-          >
-            <b>{RAMOS[k].nome}</b><span>{RAMOS[k].desc}</span>
-          </button>
-        ))}
-      </div>
-      <div className="vd-ramo-folha" role="tabpanel" id="painel-ramo" aria-labelledby={`tab-${ramo}`} key={ramo}>
-        <p className="vd-ramo-cab">Modelo pronto · <b>{r.nome}</b></p>
-        <div className="vd-ramo-cols">
-          <div>
-            <h3>Procedimentos do laudo</h3>
-            <ul>{proc.map((l) => <li key={l}>{l}</li>)}</ul>
-          </div>
-          <div>
-            <h3>Ensaios e resultado</h3>
-            <ul className="vd-ens">{ens.map((l) => <li key={l}><span>{l}</span><i aria-hidden="true" /></li>)}</ul>
-          </div>
+      <div>
+        <p className="vd-ramos-pergunta" id="o-que-faz">O que você faz?</p>
+        <div className="vd-ramos-lista" role="group" aria-labelledby="o-que-faz">
+          {OFICIOS.map((k) => (
+            <button key={k} type="button" aria-pressed={sel.includes(k)} className={sel.includes(k) ? 'on' : ''} onClick={() => alternar(k)}>
+              <b>{RAMOS[k].nome}</b><span>{RAMOS[k].desc}</span>
+            </button>
+          ))}
         </div>
-        <h3>Já vem no seu catálogo</h3>
-        <p className="vd-chips">{[...r.servicos, ...r.pecas].slice(0, 9).map((n) => <span key={n}>{n}</span>)}</p>
+      </div>
+      <div className="vd-ramo-folha" aria-live="polite">
+        <p className="vd-ramo-cab">Seu catálogo · <b>{grupos.length ? `${total} serviços e peças, sem preço` : 'marque o que você faz'}</b></p>
+        {grupos.length === 0 && <p className="vd-ramo-vazio">Marque ao lado os serviços que você faz e veja o catálogo se montar.</p>}
+        {grupos.map((g) => (
+          <div key={g.k} className="vd-ramo-grupo">
+            <h3>{g.nome}</h3>
+            <p className="vd-chips">{g.itens.map((n) => <span key={n}>{n}</span>)}<span className="vd-chip-mais">e mais {RAMOS[g.k].servicos.length + RAMOS[g.k].pecas.length - g.itens.length}</span></p>
+          </div>
+        ))}
+        <p className="vd-ramo-nota">Os preços são seus. Cada ramo também traz os textos do laudo, como os ensaios do ar-condicionado e os testes do portão.</p>
       </div>
     </div>
   );
@@ -176,8 +163,10 @@ function Ramos() {
 const PERGUNTAS = [
   ['Preciso instalar alguma coisa?', 'Não. O sistema abre no navegador do celular ou do computador. No celular, dá para colocar na tela inicial e usar como um aplicativo.'],
   ['O meu cliente precisa baixar algo ou criar conta?', 'Não. Ele recebe um link pelo WhatsApp e ali vê a ordem de serviço, as fotos e os vídeos, aprova o orçamento, assina com o dedo e paga pelo PIX.'],
-  ['Serve para o meu ramo?', 'Na hora de criar a conta você escolhe o ramo e o sistema já começa com os textos e uma lista de serviços e peças dele. Se o seu não estiver na lista, escolha Vários serviços. Dá para mudar tudo depois.'],
-  ['Posso ter mais de um técnico?', 'Sim. Em Equipe você convida os técnicos, cada um com o próprio login. O técnico vê só as ordens dele; você vê tudo, inclusive o financeiro.'],
+  ['Faço de tudo um pouco. Serve para mim?', 'Serve. Ao criar a conta, escolha Vários serviços (faz-tudo): o catálogo já começa com serviços de elétrica, ar, portão, câmeras e eletrodomésticos. Na tela Modelo, um clique traz a lista completa de serviços e peças de cada ramo.'],
+  ['Nem todo serviço tem um aparelho. E aí?', 'Abra uma ordem de serviço sem equipamento: instalação, troca de tomada, passagem de fiação. O laudo técnico fica para quando há um aparelho com defeito.'],
+  ['Preciso ter CNPJ?', 'Não. Nos documentos sai o seu CPF ou o seu CNPJ, o que você tiver.'],
+  ['E se eu contratar um ajudante?', 'Em Equipe você convida o ajudante com login próprio. Ele vê só as ordens dele; você vê tudo, inclusive o financeiro.'],
   [`O que acontece depois dos ${DIAS_TESTE} dias?`, 'Para continuar criando e editando ordens, você assina. Nada é apagado, e os links que você já mandou continuam abrindo para os seus clientes.'],
   ['Funciona com sinal fraco?', 'Precisa de internet para salvar e para mandar o link ao cliente; o 4G do celular basta. A tela mostra quando a ordem foi salva e avisa antes de fechar se ainda há alteração não salva.'],
   ['Posso cancelar quando quiser?', 'Sim. Não tem fidelidade nem multa: basta não renovar a assinatura no mês seguinte.'],
@@ -222,7 +211,7 @@ export default function Vendas() {
           <a href="/" className="vd-marca" aria-label="LigorioTec, início"><Logo escuro altura={30} /></a>
           <nav aria-label="Nesta página" className="vd-nav">
             <a href="#percurso">Como funciona</a>
-            <a href="#ramos">Ramos</a>
+            <a href="#ramos">Serviços</a>
             <a href="#preco">Preço</a>
           </nav>
           <a href="/login" className="vd-entrar">Entrar</a>
@@ -233,10 +222,10 @@ export default function Vendas() {
       <main>
         <section className="vd-abre" aria-labelledby="t-abre">
           <div className="vd-abre-txt">
-            <h1 id="t-abre">Do chamado ao PIX, a ordem de serviço inteira no seu celular.</h1>
+            <h1 id="t-abre">Você resolve de tudo. A papelada, o sistema resolve.</h1>
             <p className="vd-lead">
-              Para técnicos e assistências. Você abre a OS, monta o orçamento com os seus preços e manda um link.
-              O cliente aprova, assina com o dedo e paga pelo PIX. No fim do mês, você sabe quanto entrou.
+              Para o técnico que trabalha por conta: ar-condicionado de manhã, portão à tarde, tomada no fim do dia.
+              Abra a OS no celular, mande o orçamento com os seus preços, e o cliente aprova, assina e paga pelo PIX.
             </p>
             <div className="vd-acoes">
               <a href="/cadastro" className="vd-btn vd-btn-p vd-btn-g">Testar grátis por {DIAS_TESTE} dias {Ico.seta}</a>
@@ -260,7 +249,7 @@ export default function Vendas() {
         <section className="vd-percurso" id="percurso" aria-labelledby="t-percurso" ref={percurso}>
           <div className="vd-sec-cab" data-etapa="abrir">
             <h2 id="t-percurso">Uma ordem de serviço, do começo ao fim</h2>
-            <p>Acompanhe a OS Nº 0042 da Marina, um split que liga mas não gela. Dados de exemplo.</p>
+            <p>Hoje é o split da Marina, que liga mas não gela. Amanhã pode ser um portão ou um chuveiro: o caminho é o mesmo. Dados de exemplo.</p>
           </div>
 
           <div className="vd-status" aria-hidden="true" ref={status}>
@@ -362,39 +351,39 @@ export default function Vendas() {
 
         <section className="vd-ramos-sec" id="ramos" aria-labelledby="t-ramos">
           <div className="vd-sec-cab">
-            <h2 id="t-ramos">Já começa falando a língua do seu ramo</h2>
-            <p>Escolha o ramo ao criar a conta: o laudo e o catálogo chegam prontos. Toque num ramo para ver.</p>
+            <h2 id="t-ramos">Tudo o que você faz, num catálogo só</h2>
+            <p>Elétrica, ar, portão, câmeras, eletrodomésticos: os serviços e peças de cada um já vêm escritos. Você só coloca o seu preço.</p>
           </div>
           <Ramos />
         </section>
 
-        <section className="vd-equipe" aria-labelledby="t-equipe">
-          <div className="vd-equipe-txt">
-            <h2 id="t-equipe">A equipe toda, cada um no seu</h2>
-            <p>Cada técnico entra com o próprio login e vê só as ordens dele. Você vê tudo, inclusive o financeiro.</p>
-            <p className="vd-equipe-mais">Também no sistema: laudo técnico em A4 com ensaios e fotos da peça, propostas comerciais para instalações maiores, clientes com o histórico de cada atendimento e a sua logo em cada documento.</p>
+        <section className="vd-dia" aria-labelledby="t-dia">
+          <div className="vd-dia-txt">
+            <h2 id="t-dia">Um dia, quatro serviços diferentes. Uma tela só.</h2>
+            <p>Os pedidos de visita chegam pelo seu link e entram na agenda. No Início você vê para onde vai agora, quem está esperando orçamento e o que já dá para cobrar.</p>
+            <p className="vd-dia-mais">Também no sistema: laudo técnico em A4 com ensaios e fotos da peça, propostas para instalações maiores, clientes com o histórico de cada atendimento e a sua logo em cada documento.</p>
           </div>
-          <div className="vd-papel vd-equipe-tela">
-            <p className="vd-papel-cab">Equipe · Frio Certo</p>
+          <div className="vd-papel vd-dia-tela">
+            <p className="vd-papel-cab">Próximas visitas · quinta-feira</p>
             <ul>
-              <li><span><b>Você</b><small>Dono</small></span><em>Vê tudo e o financeiro</em></li>
-              <li><span><b>Rafael Torres</b><small>Técnico</small></span><em>7 ordens dele</em></li>
-              <li><span><b>Lucas Prado</b><small>Técnico</small></span><em>4 ordens dele</em></li>
+              <li><time>08:00</time><span><b>Troca de disjuntor</b><small>Seu Antônio · Boa Vista</small></span></li>
+              <li><time>10:30</time><span><b>Limpeza de split</b><small>Marina Souza · Água Verde</small></span></li>
+              <li><time>14:00</time><span><b>Portão não fecha</b><small>Condomínio Jardim · Portão</small></span></li>
+              <li><time>16:30</time><span><b>Câmera sem imagem</b><small>Padaria Bom Pão · Centro</small></span></li>
             </ul>
-            <span className="vd-papel-acao">Convidar técnico</span>
-            <p className="sr">Exemplo: tela Equipe com o dono, que vê tudo, e dois técnicos, cada um vendo só as próprias ordens.</p>
+            <p className="sr">Exemplo: agenda de quinta-feira com troca de disjuntor às 8h, limpeza de split às 10h30, portão que não fecha às 14h e câmera sem imagem às 16h30.</p>
           </div>
         </section>
 
         <section className="vd-preco" id="preco" aria-labelledby="t-preco">
           <div className="vd-preco-folha">
             <h2 id="t-preco">Um preço, tudo incluído</h2>
-            <p className="vd-preco-val"><b>{PRECO_MENSAL}</b><span>por mês, por empresa</span></p>
+            <p className="vd-preco-val"><b>{PRECO_MENSAL}</b><span>por mês. Com CPF ou CNPJ.</span></p>
             <ul>
               <li>Ordens de serviço e laudos sem limite</li>
               <li>Link do cliente com aprovação, assinatura e PIX</li>
-              <li>Catálogo, financeiro e modelos do seu ramo</li>
-              <li>Equipe com login para cada técnico</li>
+              <li>Catálogo com todos os seus serviços e o financeiro do mês</li>
+              <li>Se um dia tiver ajudante, ele entra com login próprio</li>
             </ul>
             <a href="/cadastro" className="vd-btn vd-btn-p vd-btn-g vd-preco-cta">Testar grátis por {DIAS_TESTE} dias {Ico.seta}</a>
             <p className="vd-preco-nota">Sem cartão de crédito. No fim do teste, você decide se assina.</p>
