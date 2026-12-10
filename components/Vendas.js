@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import { Logo, Simbolo } from './Marca';
 import { RAMOS, ORDEM_RAMOS, modeloDoRamo } from '@/lib/ramos';
-import { codigoPix } from '@/lib/pix';
 import { DIAS_TESTE, PRECO_MENSAL, FORNECEDOR } from '@/lib/legal';
 
 // Página de vendas: acompanha uma única ordem de serviço (dados de exemplo) do chamado ao PIX.
@@ -40,9 +39,9 @@ const ORCAMENTO = [['Capacitor 35 µF', 85], ['Carga de gás R410A', 280], ['Mã
 const TOTAL = ORCAMENTO.reduce((s, [, v]) => s + v, 0);
 
 // a folha A4 da OS de exemplo
-function Folha() {
+function Folha({ paga = false }) {
   return (
-    <div className="fx vd-fx" aria-hidden="true">
+    <div className={'fx vd-fx' + (paga ? ' vd-fx-paga' : '')} aria-hidden="true">
       <div className="fx-topo">
         <Simbolo tamanho={22} />
         <b>ORDEM DE<br />SERVIÇO</b>
@@ -63,6 +62,12 @@ function Folha() {
         {ORCAMENTO.map(([n, v]) => <div key={n} className="fx-l"><span>{n}</span><b>{brl(v)}</b></div>)}
         <div className="vd-orc-total"><span>Total</span><b>{brl(TOTAL)}</b></div>
       </div>
+      {paga && (
+        <div className="vd-fx-carimbos">
+          <div className="fx-carimbo"><small>STATUS</small><span>{Ico.ok} EXECUTADO</span></div>
+          <div className="fx-carimbo"><small>PAGO</small><span>PIX · 09/12</span></div>
+        </div>
+      )}
       <div className="fx-sig">
         <div><span className="fx-assin">Rafael Torres</span><i />Técnico responsável</div>
         <div><span className="fx-assin">Marina Souza</span><i />Assinatura do cliente</div>
@@ -84,13 +89,19 @@ function Celular({ children, className = '' }) {
 }
 
 // QR Code de demonstração (chave fictícia de exemplo)
+// QR Code de demonstração: lido no celular, mostra só um texto (não é um PIX de verdade)
 function QrExemplo() {
   const [src, setSrc] = useState('');
   useEffect(() => {
-    const codigo = codigoPix({ chave: 'pix@exemplo.com', nome: 'Frio Certo', cidade: 'Curitiba', valor: TOTAL, txid: 'OS0042' });
-    QRCode.toDataURL(codigo, { margin: 0, width: 220, color: { dark: '#0B0F0D', light: '#ffffff' } }).then(setSrc).catch(() => {});
+    QRCode.toDataURL('Exemplo do sistema de ordens de serviço LigorioTec. Este código não é um PIX.', { margin: 0, width: 220, color: { dark: '#0B0F0D', light: '#ffffff' } })
+      .then(setSrc).catch(() => {});
   }, []);
-  return src ? <img className="vd-qr" src={src} alt="" width="110" height="110" /> : <span className="vd-qr" />;
+  return (
+    <span className="vd-qr-box">
+      {src ? <img className="vd-qr" src={src} alt="" width="110" height="110" /> : <span className="vd-qr vd-qr-falta">QR Code</span>}
+      <span className="vd-qr-selo">Exemplo</span>
+    </span>
+  );
 }
 
 // etapas que o status da OS percorre ao rolar a página
@@ -99,33 +110,44 @@ const ETAPAS = [
   { id: 'orcar', rotulo: 'Orçamento enviado' },
   { id: 'aprovar', rotulo: 'Aprovada e assinada' },
   { id: 'receber', rotulo: 'Paga no PIX' },
-  { id: 'baixa', rotulo: 'Recebida' },
+  { id: 'baixa', rotulo: 'Baixa no financeiro' },
 ];
 
-function Parada({ id, titulo, children, peca, lado }) {
+function Parada({ id, titulo, children, peca, lado, descricao }) {
   return (
     <section className={'vd-parada' + (lado ? ' vd-inv' : '')} id={`p-${id}`} data-etapa={id} aria-labelledby={`t-${id}`}>
       <div className="vd-parada-txt">
         <h3 id={`t-${id}`}>{titulo}</h3>
         {children}
       </div>
-      <div className="vd-parada-peca">{peca}</div>
+      <div className="vd-parada-peca">{peca}{descricao && <p className="sr">{descricao}</p>}</div>
     </section>
   );
 }
 
 function Ramos() {
   const [ramo, setRamo] = useState('ar');
+  const lista = useRef(null);
+  // setas, Home e End andam entre os ramos (padrão de abas)
+  function teclas(e) {
+    const i = ORDEM_RAMOS.indexOf(ramo);
+    const prox = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: ORDEM_RAMOS.length - 1 }[e.key];
+    if (prox === undefined) return;
+    e.preventDefault();
+    const k = ORDEM_RAMOS[(prox + ORDEM_RAMOS.length) % ORDEM_RAMOS.length];
+    setRamo(k);
+    lista.current?.querySelector(`#tab-${k}`)?.focus();
+  }
   const r = RAMOS[ramo];
   const m = modeloDoRamo(ramo);
   const proc = m.proc.split('\n').filter(Boolean).slice(0, 5);
   const ens = m.ensaios.split('\n').filter(Boolean).slice(0, 5);
   return (
     <div className="vd-ramos">
-      <div className="vd-ramos-lista" role="tablist" aria-label="Ramos">
+      <div className="vd-ramos-lista" role="tablist" aria-label="Ramos" ref={lista} onKeyDown={teclas}>
         {ORDEM_RAMOS.map((k) => (
           <button
-            key={k} type="button" role="tab" id={`tab-${k}`} aria-selected={ramo === k} aria-controls="painel-ramo"
+            key={k} type="button" role="tab" id={`tab-${k}`} aria-selected={ramo === k} aria-controls="painel-ramo" tabIndex={ramo === k ? 0 : -1}
             className={ramo === k ? 'on' : ''} onClick={() => setRamo(k)}
           >
             <b>{RAMOS[k].nome}</b><span>{RAMOS[k].desc}</span>
@@ -136,15 +158,15 @@ function Ramos() {
         <p className="vd-ramo-cab">Modelo pronto · <b>{r.nome}</b></p>
         <div className="vd-ramo-cols">
           <div>
-            <h4>Procedimentos do laudo</h4>
+            <h3>Procedimentos do laudo</h3>
             <ul>{proc.map((l) => <li key={l}>{l}</li>)}</ul>
           </div>
           <div>
-            <h4>Ensaios</h4>
-            <ul className="vd-ens">{ens.map((l) => <li key={l}>{l}</li>)}</ul>
+            <h3>Ensaios e resultado</h3>
+            <ul className="vd-ens">{ens.map((l) => <li key={l}><span>{l}</span><i aria-hidden="true" /></li>)}</ul>
           </div>
         </div>
-        <h4>Já vem no seu catálogo</h4>
+        <h3>Já vem no seu catálogo</h3>
         <p className="vd-chips">{[...r.servicos, ...r.pecas].slice(0, 9).map((n) => <span key={n}>{n}</span>)}</p>
       </div>
     </div>
@@ -157,7 +179,10 @@ const PERGUNTAS = [
   ['Serve para o meu ramo?', 'Na hora de criar a conta você escolhe o ramo e o sistema já começa com os textos e uma lista de serviços e peças dele. Se o seu não estiver na lista, escolha Vários serviços. Dá para mudar tudo depois.'],
   ['Posso ter mais de um técnico?', 'Sim. Em Equipe você convida os técnicos, cada um com o próprio login. O técnico vê só as ordens dele; você vê tudo, inclusive o financeiro.'],
   [`O que acontece depois dos ${DIAS_TESTE} dias?`, 'Para continuar criando e editando ordens, você assina. Nada é apagado, e os links que você já mandou continuam abrindo para os seus clientes.'],
-  ['Como pago a assinatura?', 'Pelo PIX, todo mês. É só chamar no WhatsApp que a gente libera a sua conta.'],
+  ['Funciona com sinal fraco?', 'Precisa de internet para salvar e para mandar o link ao cliente; o 4G do celular basta. A tela mostra quando a ordem foi salva e avisa antes de fechar se ainda há alteração não salva.'],
+  ['Posso cancelar quando quiser?', 'Sim. Não tem fidelidade nem multa: basta não renovar a assinatura no mês seguinte.'],
+  ['De quem são os dados?', 'Seus. Os dados de cada empresa ficam separados, você pode baixar uma cópia a qualquer momento e pedir a exclusão da conta quando quiser.'],
+  ['Como pago a assinatura?', `Pelo PIX, ${PRECO_MENSAL} por mês. Por enquanto a liberação é feita pela nossa equipe: você manda o comprovante pelo WhatsApp e a conta é liberada.`],
 ];
 
 export default function Vendas() {
@@ -215,29 +240,31 @@ export default function Vendas() {
             </p>
             <div className="vd-acoes">
               <a href="/cadastro" className="vd-btn vd-btn-p vd-btn-g">Testar grátis por {DIAS_TESTE} dias {Ico.seta}</a>
-              <a href={linkZap} target="_blank" rel="noopener noreferrer" className="vd-zap">{Ico.zap} Tirar dúvida no WhatsApp</a>
+              <a href={linkZap} target="_blank" rel="noopener noreferrer" className="vd-zap">{Ico.zap} Tirar dúvida no WhatsApp<span className="sr"> (abre o WhatsApp)</span></a>
             </div>
-            <p className="vd-preco-linha">Sem cartão para testar. Depois, <b>{PRECO_MENSAL}</b> por mês.</p>
+            <p className="vd-preco-linha">Sem cartão para testar. Depois, <a href="#preco"><b>{PRECO_MENSAL}</b> por mês</a>.</p>
           </div>
           <div className="vd-abre-demo">
             <Folha />
+            <p className="sr">Exemplo: ordem de serviço Nº 0042 de um split que não gela, com orçamento de {brl(TOTAL)}, e o link que o cliente recebe no celular para aprovar e pagar com PIX.</p>
             <Celular className="vd-cel-abre">
               <p className="vd-cel-os">Ordem de serviço <b>Nº 0042</b></p>
               <p className="vd-cel-val"><span>Orçamento</span><b>{brl(TOTAL)}</b></p>
               <span className="vd-cel-btn">Aprovar orçamento</span>
               <span className="vd-cel-btn vd-cel-btn-2">Pagar com PIX</span>
             </Celular>
+            <p className="vd-legenda">Exemplo de ordem de serviço e do link que o cliente recebe</p>
           </div>
         </section>
 
         <section className="vd-percurso" id="percurso" aria-labelledby="t-percurso" ref={percurso}>
-          <div className="vd-sec-cab">
+          <div className="vd-sec-cab" data-etapa="abrir">
             <h2 id="t-percurso">Uma ordem de serviço, do começo ao fim</h2>
             <p>Acompanhe a OS Nº 0042 da Marina, um split que liga mas não gela. Dados de exemplo.</p>
           </div>
 
           <div className="vd-status" aria-hidden="true" ref={status}>
-            <span className="vd-status-os">OS 0042</span>
+            <span className="vd-status-os">OS 0042<em>{etapa + 1}/{ETAPAS.length}</em></span>
             <ol>
               {ETAPAS.map((e, i) => (
                 <li key={e.id} className={i < etapa ? 'feito' : i === etapa ? 'agora' : ''}>{e.rotulo}</li>
@@ -246,7 +273,7 @@ export default function Vendas() {
           </div>
 
           <Parada
-            id="abrir" titulo="O pedido chega e a OS abre com número"
+            id="abrir" descricao="Exemplo: pedido de visita de Marina Souza, split de 12.000 BTUs que liga mas não gela, virando a ordem de serviço Nº 0042." titulo="O pedido chega e a OS abre com número"
             peca={(
               <div className="vd-papel vd-pedido">
                 <p className="vd-papel-cab">Pedido de visita · pelo seu link</p>
@@ -264,7 +291,7 @@ export default function Vendas() {
           </Parada>
 
           <Parada
-            id="orcar" lado titulo="O orçamento sai com os seus preços"
+            id="orcar" descricao="Exemplo: busca “capa” no catálogo encontra o capacitor de 35 µF por R$ 85,00; o orçamento soma capacitor, carga de gás e mão de obra, total de R$ 480,00." lado titulo="O orçamento sai com os seus preços"
             peca={(
               <div className="vd-papel vd-orcar">
                 <div className="vd-busca">{Ico.busca}<span>capa</span></div>
@@ -283,12 +310,12 @@ export default function Vendas() {
           </Parada>
 
           <Parada
-            id="aprovar" titulo="O cliente aprova e assina pelo link"
+            id="aprovar" descricao="Exemplo: no celular, a cliente digita o nome, assina com o dedo e o orçamento fica aprovado em 09/12 às 14:32." titulo="O cliente aprova e assina pelo link"
             peca={(
-              <Celular className="vd-cel-assina">
+              <Celular className="vd-cel-assina vd-assinar">
                 <p className="vd-cel-os">Aprovar orçamento · <b>{brl(TOTAL)}</b></p>
                 <span className="vd-cel-campo">Marina Souza</span>
-                <span className="vd-cel-assin vd-assinar"><span>Marina Souza</span></span>
+                <span className="vd-cel-assin"><span>Marina Souza</span></span>
                 <span className="vd-cel-ok">{Ico.ok} Aprovado em 09/12 às 14:32</span>
               </Celular>
             )}
@@ -297,7 +324,7 @@ export default function Vendas() {
           </Parada>
 
           <Parada
-            id="receber" lado titulo="O PIX já vem com o valor"
+            id="receber" descricao="Exemplo: QR Code e botão para copiar o código PIX, com o valor de R$ 480,00 já preenchido." lado titulo="O PIX já vem com o valor"
             peca={(
               <div className="vd-papel vd-pix">
                 <QrExemplo />
@@ -314,7 +341,7 @@ export default function Vendas() {
           </Parada>
 
           <Parada
-            id="baixa" titulo="Você dá baixa e vê o mês"
+            id="baixa" descricao="Exemplo: financeiro de dezembro com R$ 800,00 recebidos e R$ 1.250,00 a receber, listando cada ordem." titulo="Você dá baixa e vê o mês"
             peca={(
               <div className="vd-papel vd-fin">
                 <div className="vd-fin-tot">
@@ -341,16 +368,22 @@ export default function Vendas() {
           <Ramos />
         </section>
 
-        <section className="vd-mais" aria-labelledby="t-mais">
-          <h2 id="t-mais">E o resto do dia a dia</h2>
-          <ul>
-            <li><b>Equipe.</b> Cada técnico com o próprio login, vendo só as ordens dele.</li>
-            <li><b>Laudo técnico em A4.</b> Ensaios, resultados e fotos da peça, pronto para PDF.</li>
-            <li><b>Propostas comerciais</b> para instalações e contratos maiores.</li>
-            <li><b>Clientes</b> com o histórico de tudo o que já foi feito.</li>
-            <li><b>Sua marca</b> no topo de cada documento: logo, CNPJ e WhatsApp.</li>
-            <li><b>Dados separados por empresa</b>, com Termos de uso e Política de privacidade.</li>
-          </ul>
+        <section className="vd-equipe" aria-labelledby="t-equipe">
+          <div className="vd-equipe-txt">
+            <h2 id="t-equipe">A equipe toda, cada um no seu</h2>
+            <p>Cada técnico entra com o próprio login e vê só as ordens dele. Você vê tudo, inclusive o financeiro.</p>
+            <p className="vd-equipe-mais">Também no sistema: laudo técnico em A4 com ensaios e fotos da peça, propostas comerciais para instalações maiores, clientes com o histórico de cada atendimento e a sua logo em cada documento.</p>
+          </div>
+          <div className="vd-papel vd-equipe-tela">
+            <p className="vd-papel-cab">Equipe · Frio Certo</p>
+            <ul>
+              <li><span><b>Você</b><small>Dono</small></span><em>Vê tudo e o financeiro</em></li>
+              <li><span><b>Rafael Torres</b><small>Técnico</small></span><em>7 ordens dele</em></li>
+              <li><span><b>Lucas Prado</b><small>Técnico</small></span><em>4 ordens dele</em></li>
+            </ul>
+            <span className="vd-papel-acao">Convidar técnico</span>
+            <p className="sr">Exemplo: tela Equipe com o dono, que vê tudo, e dois técnicos, cada um vendo só as próprias ordens.</p>
+          </div>
         </section>
 
         <section className="vd-preco" id="preco" aria-labelledby="t-preco">
@@ -378,10 +411,17 @@ export default function Vendas() {
         </section>
 
         <section className="vd-fecha" aria-labelledby="t-fecha">
-          <h2 id="t-fecha">A próxima ordem de serviço já pode sair assim.</h2>
-          <div className="vd-acoes">
-            <a href="/cadastro" className="vd-btn vd-btn-p vd-btn-g">Criar minha conta grátis {Ico.seta}</a>
-            <a href={linkZap} target="_blank" rel="noopener noreferrer" className="vd-zap">{Ico.zap} {FORNECEDOR.zap}</a>
+          <div className="vd-fecha-txt">
+            <h2 id="t-fecha">A OS da Marina terminou assim: aprovada, assinada e paga.</h2>
+            <p>A sua próxima pode sair do mesmo jeito, ainda hoje.</p>
+            <div className="vd-acoes">
+              <a href="/cadastro" className="vd-btn vd-btn-p vd-btn-g">Testar grátis por {DIAS_TESTE} dias {Ico.seta}</a>
+              <a href={linkZap} target="_blank" rel="noopener noreferrer" className="vd-zap">{Ico.zap} Chamar no WhatsApp · {FORNECEDOR.zap}<span className="sr"> (abre o WhatsApp)</span></a>
+            </div>
+          </div>
+          <div className="vd-fecha-folha">
+            <Folha paga />
+            <p className="sr">Exemplo: a ordem de serviço Nº 0042 pronta, com as duas assinaturas e os carimbos de executado e pago por PIX em 09/12.</p>
           </div>
         </section>
       </main>
