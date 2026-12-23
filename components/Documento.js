@@ -3,12 +3,13 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 import QRCode from 'qrcode';
+import { subtotalAditivo } from '@/lib/aditivos';
 import { ajustarFolhas } from '@/lib/impressao';
 import * as I from './Icones';
 import { Simbolo } from './Marca';
 import { MarcaEmpresa, useEmpresa } from './Empresa';
 import { identificacao, usaLogoLigorio, zapVisivel } from '@/lib/empresa';
-import { brl, fdate, numero, tituloDe, itensDoOrcamento, totalDoOrcamento, linhas, itens, paragrafos, pecasDe, qtdDe, subtotalDe } from '@/lib/format';
+import { brl, fdate, numero, tituloDe, itensDoOrcamento, totalDoOrcamento, totalOriginal, linhas, itens, paragrafos, pecasDe, qtdDe, subtotalDe } from '@/lib/format';
 
 /* QR que abre conversa no WhatsApp da empresa */
 export function useQR(zap, site) {
@@ -329,7 +330,33 @@ export function Orcamento({ r, qr }) {
           {linhasOrc.map((x, i) => <tr key={i}><td>{i + 1}</td><td>{x[0]}</td><td>{brl(x[1])}</td></tr>)}
         </tbody>
       </table>
-      <div className="tot"><div>Total geral</div><div>R$ {brl(totalDoOrcamento(r))}</div></div>
+      {(() => {
+        // aditivos: confirmados entram no total; o que espera o cliente aparece marcado
+        const ads = (r.aditivos || []).filter((a) => a.status === 'aceito' || a.status === 'pendente');
+        if (!ads.length) return <div className="tot"><div>Total geral</div><div>R$ {brl(totalDoOrcamento(r))}</div></div>;
+        return (
+          <>
+            <div className="tot sub"><div>Orçamento aprovado</div><div>R$ {brl(totalOriginal(r))}</div></div>
+            <div className="adit-doc">
+              <div className="adit-doc-tit">Aditivos</div>
+              {ads.map((a) => (
+                <div key={a.id} className={'adit-doc-bloco ' + a.status}>
+                  {a.itens.map(([d, v], i) => (
+                    <div className="adit-doc-lin" key={i}><span>{d}</span><span>R$ {brl(v)}</span></div>
+                  ))}
+                  <div className="adit-doc-st">
+                    {a.status === 'aceito'
+                      ? <>Confirmado{a.resposta?.nome ? ` por ${a.resposta.nome}` : ''}{a.resposta?.em ? ` em ${new Date(a.resposta.em).toLocaleDateString('pt-BR')}` : ''}</>
+                      : <>Aguardando confirmação do cliente: ainda não entra no total</>}
+                    {a.motivo ? <> · {a.motivo}</> : null}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="tot"><div>Total com aditivos</div><div>R$ {brl(totalDoOrcamento(r))}</div></div>
+          </>
+        );
+      })()}
 
       {(temGar || temPag) && (
         <div className="pair" style={{ marginTop: 14 }}>

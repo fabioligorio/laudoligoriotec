@@ -4,7 +4,8 @@ import { Laudo, Orcamento, Escala, useQR } from './Documento';
 import { MarcaEmpresa, useEmpresa } from './Empresa';
 import { CreditoSistema } from './Credito';
 import { ajustarFolhas } from '@/lib/impressao';
-import { brl, fdate, numero, tituloDe, totalDoOrcamento, nomeParaSaudar } from '@/lib/format';
+import { brl, fdate, numero, tituloDe, totalDoOrcamento, totalOriginal, nomeParaSaudar } from '@/lib/format';
+import { subtotalAditivo } from '@/lib/aditivos';
 import { linkZap, zapVisivel, pixParaCopiar, favorecidoPix } from '@/lib/empresa';
 import { linkSeguro, fotoSegura } from '@/lib/seguranca';
 import { codigoPix } from '@/lib/pix';
@@ -216,6 +217,118 @@ function AprovarOrcamento({ r, token, situacao, num, total, wa, msgAprovar, onAp
   );
 }
 
+// Aditivo: valor a mais lançado depois da aprovação. O cliente vê os itens, o motivo e confirma.
+function Aditivos({ r, token, num, wa, onMudou }) {
+  const lista = (r.aditivos || []).filter((a) => a.status !== 'cancelado');
+  const pend = lista.find((a) => a.status === 'pendente');
+  const [nome, setNome] = useState('');
+  const [aceite, setAceite] = useState(false);
+  const [obs, setObs] = useState('');
+  const [recusar, setRecusar] = useState(false);
+  const [enviando, setEnviando] = useState(false);
+  const [erro, setErro] = useState('');
+  const quando = (iso) => new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+  if (!lista.length) return null;
+  const base = totalOriginal(r);
+  const aceitos = lista.filter((a) => a.status === 'aceito').reduce((s, a) => s + subtotalAditivo(a), 0);
+
+  async function responder(acao) {
+    setErro('');
+    if (nome.trim().length < 3) { setErro('Digite o seu nome completo.'); return; }
+    if (acao === 'aceitar' && !aceite) { setErro('Marque a confirmação para aceitar o aditivo.'); return; }
+    setEnviando(true);
+    try {
+      const res = await fetch('/api/orcamento/aditivo', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ token, id: pend.id, acao, nome, ...(obs.trim() ? { obs } : {}) }),
+      });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(j.erro || 'Não foi possível enviar.');
+      setRecusar(false);
+      onMudou?.(j.aditivos);
+    } catch (e) {
+      setErro(e.message);
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  const Itens = ({ a }) => (
+    <table className="cli-adit-tab">
+      <tbody>
+        {a.itens.map(([d, v], i) => <tr key={i}><td>{d}</td><td>R$ {brl(v)}</td></tr>)}
+        <tr className="tot"><td>Valor do aditivo</td><td>R$ {brl(subtotalAditivo(a))}</td></tr>
+      </tbody>
+    </table>
+  );
+
+  return (
+    <section id="aditivo" className={'cli-sec cli-adit' + (pend ? ' pend' : '')}>
+      <h2><span className="mk" />{pend ? 'Aditivo para sua confirmação' : 'Aditivos ao orçamento'}</h2>
+      {pend && (
+        <div className="cli-aprov cli-adit-box">
+          <p>Durante o serviço surgiu um valor a mais, além do orçamento aprovado. Ele <b>só entra na conta se você confirmar</b>.</p>
+          <Itens a={pend} />
+          {pend.motivo && (
+            <div className="cli-adit-motivo">
+              <b>Por que este adicional</b>
+              {pend.motivo.split('\n').filter((l) => l.trim()).map((l, i) => <p key={i}>{l}</p>)}
+            </div>
+          )}
+          <dl className="cli-adit-conta">
+            <div><dt>Orçamento aprovado</dt><dd>R$ {brl(base)}</dd></div>
+            {aceitos > 0 && <div><dt>Aditivos já confirmados</dt><dd>R$ {brl(aceitos)}</dd></div>}
+            <div><dt>Este aditivo</dt><dd>+ R$ {brl(subtotalAditivo(pend))}</dd></div>
+            <div className="novo"><dt>Novo total</dt><dd>R$ {brl(base + aceitos + subtotalAditivo(pend))}</dd></div>
+          </dl>
+          <label>Seu nome completo
+            <input value={nome} onChange={(e) => setNome(e.target.value)} autoComplete="name" maxLength={120} />
+          </label>
+          {!recusar ? (
+            <>
+              <label className="prop-check">
+                <input type="checkbox" checked={aceite} onChange={(e) => setAceite(e.target.checked)} />
+                <span>Li e confirmo o aditivo de <b>R$ {brl(subtotalAditivo(pend))}</b> à ordem nº {num}{r.cliente ? `, em nome de ${r.cliente}` : ''}. O total passa a ser <b>R$ {brl(base + aceitos + subtotalAditivo(pend))}</b>.</span>
+              </label>
+              {erro && <p className="estado erro" role="alert">{erro}</p>}
+              <button type="button" className="btn primary cli-aprovar" disabled={enviando} onClick={() => responder('aceitar')}>
+                {enviando ? 'Enviando…' : 'Confirmar aditivo'}
+              </button>
+              <div className="cli-adit-outros">
+                {wa(`Olá! Tenho uma dúvida sobre o aditivo da ordem nº ${num}.`) && (
+                  <a className="btn ghost" href={wa(`Olá! Tenho uma dúvida sobre o aditivo da ordem nº ${num}.`)} target="_blank" rel="noopener">Tirar dúvida</a>
+                )}
+                <button type="button" className="btn ghost" onClick={() => { setRecusar(true); setErro(''); }}>Não concordo</button>
+              </div>
+            </>
+          ) : (
+            <>
+              <label>Conte o motivo <small>(opcional)</small>
+                <textarea rows={3} value={obs} maxLength={1000} onChange={(e) => setObs(e.target.value)} />
+              </label>
+              {erro && <p className="estado erro" role="alert">{erro}</p>}
+              <div className="cli-adit-outros">
+                <button type="button" className="btn" disabled={enviando} onClick={() => responder('recusar')}>{enviando ? 'Enviando…' : 'Recusar aditivo'}</button>
+                <button type="button" className="btn ghost" onClick={() => setRecusar(false)}>Voltar</button>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+      {lista.filter((a) => a.status !== 'pendente').map((a) => (
+        <div key={a.id} className={'cli-adit-hist ' + a.status}>
+          <p>
+            <b>{a.status === 'aceito' ? 'Aditivo confirmado' : 'Aditivo recusado'}</b>
+            {a.resposta && <> por {a.resposta.nome} em {quando(a.resposta.em)}</>}
+          </p>
+          <Itens a={a} />
+          {a.motivo && <p className="hint">Motivo: {a.motivo}</p>}
+        </div>
+      ))}
+    </section>
+  );
+}
+
 export default function ClientePagina({ r: inicial, token, situacao }) {
   // depois de aprovar, a folha mostra a aprovação e a assinatura sem recarregar
   const [r, setR] = useState(inicial);
@@ -244,7 +357,9 @@ export default function ClientePagina({ r: inicial, token, situacao }) {
     'o orçamento',
   ].filter(Boolean);
 
-  const msgAprovar = `Olá! Aprovo o orçamento nº ${num} (${tituloDe(r) || 'equipamento'}), no valor de R$ ${brl(total)}.`;
+  const msgAprovar = `Olá! Aprovo o orçamento nº ${num} (${tituloDe(r) || 'equipamento'}), no valor de R$ ${brl(totalOriginal(r))}.`;
+  const aditPend = (r.aditivos || []).find((a) => a.status === 'pendente');
+  const temAditivos = (r.aditivos || []).some((a) => a.status !== 'cancelado');
   const msgDuvida = `Olá! Tenho uma dúvida sobre ${serv ? 'a ordem de serviço' : 'o laudo'}/orçamento nº ${num}.`;
   const wa = (t) => linkZap(e, t);
   const zapRodape = zapVisivel(e);
@@ -280,10 +395,18 @@ export default function ClientePagina({ r: inicial, token, situacao }) {
             )}
           </div>
 
+          {aditPend && (
+            <a className="cli-adit-aviso" href="#aditivo">
+              <b>Aditivo esperando a sua confirmação</b>
+              <span>+ R$ {brl(subtotalAditivo(aditPend))} · toque para ver o motivo e confirmar</span>
+            </a>
+          )}
+
           <nav className="cli-ancoras" aria-label="Ir para">
             {vDiag.length > 0 && <a href="#videos-diagnostico">Fotos e vídeos do diagnóstico</a>}
             {!soOrc && <a href="#laudo">{serv ? 'Ordem de serviço' : 'Laudo técnico'}</a>}
             <a href="#orcamento">Orçamento</a>
+            {temAditivos && <a href="#aditivo" className={aditPend ? 'alerta' : ''}>Aditivo</a>}
             {vServ.length > 0 && <a href="#videos-servico">Serviço realizado</a>}
             {vSug.length > 0 && <a href="#sugestoes" className="alerta">Sugestões de melhoria</a>}
             {temPix && <a href="#pagamento">Pagamento (PIX)</a>}
@@ -309,7 +432,7 @@ export default function ClientePagina({ r: inicial, token, situacao }) {
           <h2><span className="mk" />Orçamento</h2>
           <Escala><Orcamento r={r} qr={qr} /></Escala>
           {situacao ? (
-            <AprovarOrcamento r={r} token={token} situacao={situacao} num={num} total={total} wa={wa} msgAprovar={msgAprovar}
+            <AprovarOrcamento r={r} token={token} situacao={situacao} num={num} total={totalOriginal(r)} wa={wa} msgAprovar={msgAprovar}
               onAprovado={(j) => setR((x) => ({ ...x, aprovacao: j.aprovacao, assinatura: j.assinatura || x.assinatura }))} />
           ) : wa(msgAprovar) && (
             <a className="btn primary cli-aprovar" href={wa(msgAprovar)} target="_blank" rel="noopener">
@@ -317,6 +440,8 @@ export default function ClientePagina({ r: inicial, token, situacao }) {
             </a>
           )}
         </section>
+
+        <Aditivos r={r} token={token} num={num} wa={wa} onMudou={(aditivos) => setR((x) => ({ ...x, aditivos }))} />
 
         {temPix && (
           <section id="pagamento" className="cli-sec">
@@ -326,6 +451,7 @@ export default function ClientePagina({ r: inicial, token, situacao }) {
                 ? 'Depois de aprovar, pague pelo app do banco: leia o QR Code ou use o PIX copia e cola, que já vem com o valor. Confira o nome do favorecido e envie o comprovante pelo WhatsApp.'
                 : 'Depois de aprovar, pague por PIX com a chave abaixo. Confira o nome do favorecido no app do banco e envie o comprovante pelo WhatsApp.'}
             </p>
+            {aditPend && <p className="cli-pix-dica"><b>Atenção:</b> há um aditivo esperando a sua confirmação. O valor abaixo ainda não inclui ele.</p>}
             <Pix total={total} e={e} num={num} />
           </section>
         )}

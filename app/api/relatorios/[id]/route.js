@@ -59,6 +59,10 @@ async function _PUT(req, { params }) {
       Object.assign(r, limparRelatorio(relatorio, ['videos', 'msgCliente', 'notaFiscal']));
     }
     // Com status (reabrir): muda só a situação, ignora os outros campos enviados
+  } else if (atual.status === 'aprovado' && (!status || status === 'aprovado' || status === 'concluido')) {
+    // aprovado pelo cliente: os valores ficam como ele aprovou. Valor a mais entra por aditivo
+    // (o cliente confirma no link). Para refazer o orçamento, volte para rascunho ou aguardando.
+    Object.assign(r, limparRelatorio(relatorio, EDITAVEIS.filter((k) => !['itens', 'pecas', 'pecaItem'].includes(k))));
   } else {
     Object.assign(r, limparRelatorio(relatorio, EDITAVEIS));
   }
@@ -118,7 +122,11 @@ async function _PUT(req, { params }) {
       r.aprovacao = { nome: String(r.cliente || '').trim(), em: agora, pelo: 'sistema', marcadoPor: s.nome || '' };
     }
     // voltou para antes da aprovação: o cliente pode aprovar de novo pelo link
-    if (status === 'rascunho' || status === 'aguardando') r.aprovacao = null;
+    if (status === 'rascunho' || status === 'aguardando') {
+      r.aprovacao = null;
+      // voltou para o orçamento: aditivo que o cliente ainda não respondeu deixa de valer
+      if (Array.isArray(r.aditivos)) r.aditivos = r.aditivos.map((a) => (a.status === 'pendente' ? { ...a, status: 'cancelado', canceladoEm: agora } : a));
+    }
   }
 
   try {

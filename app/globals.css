@@ -1788,3 +1788,51 @@ body[data-imprimir="L"] .impressao .folha-O, body[data-imprimir="O"] .impressao 
 .passos li a { color: var(--preto); text-underline-offset: 3px; }
 .passos li a:hover { color: var(--verde-fundo); }
 .passos li p { margin: 3px 0 0; color: var(--grafite); font-size: 13.5px; }
+
+/* ===== Aditivo ao orçamento ===== */
+.tot.sub { font-weight: 700; }
+.tot.sub div:last-child { background: #F2F5F3; color: #0B0F0D; font-size: 15px; }
+.adit-doc { border: 1px dashed #b9c4be; border-radius: 10px; padding: 8px 12px; margin-top: 8px; font-size: 12.5px; }
+.adit-doc-tit { font-weight: 800; text-transform: uppercase; font-size: 11px; letter-spacing: .04em; color: #4a564f; margin-bottom: 4px; }
+.adit-doc-bloco + .adit-doc-bloco { border-top: 1px solid #e3e8e5; margin-top: 6px; padding-top: 6px; }
+.adit-doc-lin { display: flex; justify-content: space-between; gap: 12px; }
+.adit-doc-lin span:last-child { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+.adit-doc-st { font-size: 11px; color: #5b6660; margin-top: 2px; }
+.adit-doc-bloco.pendente { opacity: .75; }
+.adit-doc-bloco.pendente .adit-doc-st { color: #9a5b00; font-weight: 700; }
+
+.cli-adit-aviso { display: flex; flex-direction: column; gap: 2px; margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: #FFF4DE; border: 1px solid #F0C36D; color: #5a3b00; text-decoration: none; }
+.cli-adit-aviso b { font-size: 15px; }
+.cli-adit.pend h2 { color: #8a5300; }
+.cli-adit-box { border-color: #F0C36D; }
+.cli-adit-tab { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 14px; }
+.cli-adit-tab td { padding: 7px 4px; border-bottom: 1px solid #e3e8e5; }
+.cli-adit-tab td:last-child { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cli-adit-tab tr.tot td { font-weight: 800; border-bottom: 0; }
+.cli-adit-motivo { background: #F6F8F7; border-radius: 10px; padding: 10px 12px; margin: 8px 0 12px; }
+.cli-adit-motivo p { margin: 4px 0 0; }
+.cli-adit-conta { margin: 0 0 14px; display: grid; gap: 4px; }
+.cli-adit-conta div { display: flex; justify-content: space-between; gap: 12px; }
+.cli-adit-conta dt { color: #4a564f; }
+.cli-adit-conta dd { margin: 0; font-variant-numeric: tabular-nums; }
+.cli-adit-conta .novo { border-top: 1px solid #d6ddd9; padding-top: 6px; font-weight: 800; font-size: 16px; }
+.cli-adit-conta .novo dt { color: inherit; }
+.cli-adit-outros { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.cli-adit-hist { border: 1px solid #e3e8e5; border-radius: 12px; padding: 10px 14px; margin-top: 10px; }
+.cli-adit-hist.aceito { border-color: #9fdcbc; }
+.cli-adit-hist.recusado { opacity: .8; }
+.cli-adit-hist p { margin: 0; }
+
+/* editor: painel do aditivo */
+.ed-adit { border: 1px solid #F0C36D; background: #FFFBF2; border-radius: 12px; padding: 12px; margin: 0 0 14px; display: grid; gap: 10px; }
+.ed-adit h4 { margin: 0; font-size: 14px; }
+.ed-adit .hint { margin: 0; }
+.ed-adit-lin { display: grid; grid-template-columns: 1fr 110px 32px; gap: 6px; align-items: center; }
+.ed-adit-lin input { width: 100%; }
+.ed-adit textarea { width: 100%; }
+.ed-adit-item { border-top: 1px solid #f0e2c4; padding-top: 8px; font-size: 13px; display: grid; gap: 4px; }
+.ed-adit-item .st { font-weight: 700; }
+.ed-adit-item.aceito .st { color: #0A7A43; }
+.ed-adit-item.pendente .st { color: #9a5b00; }
+.ed-adit-item.recusado .st, .ed-adit-item.cancelado .st { color: #8a1f1f; }
+.ed-adit-bts { display: flex; gap: 8px; flex-wrap: wrap; }

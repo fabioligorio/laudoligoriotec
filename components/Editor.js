@@ -15,6 +15,7 @@ import { aplicarModelo, MODELO_PADRAO } from '@/lib/defaults';
 import { imprimir } from '@/lib/impressao';
 import { Logo } from './Marca';
 import AbaCliente from './AbaCliente';
+import PainelAditivo from './PainelAditivo';
 
 async function api(url, opts) {
   const res = await fetch(url, {
@@ -58,6 +59,8 @@ export default function Editor({ inicial, equipe = null }) {
   rAtual.current = r;
 
   const travado = r.status === 'concluido';
+  // aprovado pelo cliente: valores travados (valor a mais entra por aditivo)
+  const valoresTravados = travado || r.status === 'aprovado';
   const soOrc = r.tipo === 'orcamento';
   const serv = ehServico(r);
   const nomes = nomesDoc(r);
@@ -373,6 +376,7 @@ export default function Editor({ inicial, equipe = null }) {
             ))}
           </div>
           <div className="form">
+            {aba === 't3' && <PainelAditivo r={r} setR={setR} />}
             <fieldset className="trava" disabled={travado}>
               <div className="painel" hidden={aba !== 't1'}>
                 <fieldset>
@@ -494,7 +498,7 @@ export default function Editor({ inicial, equipe = null }) {
                   </div>
                   <Texto id="tDef" rotulo="Título das fotos" valor={r.tDef} onChange={(v) => set('tDef', v)} />
                 </fieldset>
-                <fieldset>
+                <fieldset disabled={valoresTravados}>
                   <legend>{serv ? 'Materiais e produtos' : 'Peças e produtos'}</legend>
                   <Texto id="tNew" rotulo="Título do bloco" valor={r.tNew} onChange={(v) => set('tNew', v)} />
                   {!travado && (
@@ -511,7 +515,7 @@ export default function Editor({ inicial, equipe = null }) {
                   )}
                   {pecas.map((p, i) => (
                     <div className="produto" key={i}>
-                      <Foto id={`peca-foto-${i}`} src={p.foto} bloqueado={travado} onChange={(v) => mudarPeca(i, 'foto', v)} />
+                      <Foto id={`peca-foto-${i}`} src={p.foto} bloqueado={valoresTravados} onChange={(v) => mudarPeca(i, 'foto', v)} />
                       <div className="campos">
                         <Texto id={`peca-nome-${i}`} rotulo={`Produto ${i + 1}`} valor={p.nome} onChange={(v) => mudarPeca(i, 'nome', v)} />
                         <div className="linha">
@@ -531,7 +535,7 @@ export default function Editor({ inicial, equipe = null }) {
                   </label>
                   <p className="hint">Com mais de um produto, o bloco vira uma lista com foto pequena. Com muitos itens, a folha é reduzida para continuar em uma página só.</p>
                 </fieldset>
-                <fieldset>
+                <fieldset disabled={valoresTravados}>
                   <legend>Serviços</legend>
                   {!travado && (
                     <DoCatalogo id="cat-itens" tipo="servico" itens={catalogo} dono={pessoa?.papel === 'dono'}
