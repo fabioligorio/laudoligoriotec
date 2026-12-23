@@ -24,6 +24,10 @@ export default function Propostas({ inicial }) {
     if (q.has('nova')) setEscolhendo(true);
     if (ORDEM_PROPOSTA.includes(q.get('status'))) setFiltro(q.get('status'));
     if (q.size) window.history.replaceState(null, '', '/propostas');
+    // "+ Novo" → Proposta comercial, já nesta tela
+    const abrir = () => setEscolhendo(true);
+    window.addEventListener('nova-proposta', abrir);
+    return () => window.removeEventListener('nova-proposta', abrir);
   }, []);
 
   useEffect(() => {
@@ -96,9 +100,6 @@ export default function Propostas({ inicial }) {
       <Menu />
 
       <input id="importar-proposta" type="file" accept="application/json,.json" onChange={importar} hidden />
-      <button className="so-mobile fab" type="button" onClick={() => setEscolhendo(true)} disabled={ocupado} aria-label="Nova proposta">
-        <span aria-hidden="true">+</span> Nova
-      </button>
 
       {escolhendo && (
         <div className="modal-fundo" onClick={() => setEscolhendo(false)}>

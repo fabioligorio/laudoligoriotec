@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { brl } from '@/lib/format';
 import Menu from './Menu';
+import { abrirNovo } from './NovoTrabalho';
 import { useEmpresa } from './Empresa';
 import { apresentacao } from '@/lib/empresa';
 
@@ -415,7 +416,7 @@ export default function Inicio({ passos, geradoEm, saudacao, dia, atualizado, vi
       if (alvo?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(alvo?.tagName || '')) return;
       if (e.key === '/' && !e.altKey) { e.preventDefault(); campo.current?.focus(); return; }
       if (!e.altKey || e.shiftKey) return;
-      const destino = e.code === 'KeyN' ? '/laudos?novo=1' : e.code === 'KeyP' ? '/propostas?nova=1' : '';
+      const destino = e.code === 'KeyP' ? '/propostas?nova=1' : ''; // Alt+N: o "+ Novo" do menu cuida
       if (!destino) return;
       e.preventDefault();
       router.push(destino);
@@ -513,12 +514,9 @@ export default function Inicio({ passos, geradoEm, saudacao, dia, atualizado, vi
         {passos && <PrimeirosPassos passos={passos} />}
 
         <div className="ini-acoes">
-          <Link className="btn primary" href="/laudos?novo=1" aria-keyshortcuts="Alt+N">
-            Nova ordem de serviço<kbd className="atalho" aria-hidden="true">{tecla('N')}</kbd>
-          </Link>
-          <Link className="btn" href="/propostas?nova=1" aria-keyshortcuts="Alt+P">
-            Nova proposta<kbd className="atalho" aria-hidden="true">{tecla('P')}</kbd>
-          </Link>
+          <button className="btn primary ini-novo" type="button" onClick={abrirNovo} aria-keyshortcuts="Alt+N">
+            + Novo trabalho<kbd className="atalho" aria-hidden="true">{tecla('N')}</kbd>
+          </button>
         </div>
 
         <search className="ini-busca" role="search">

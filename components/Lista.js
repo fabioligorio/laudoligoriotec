@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { brl, fdate } from '@/lib/format';
 import { STATUS, TIPOS, CATEGORIAS } from '@/lib/status';
 import Menu from './Menu';
+import { abrirNovo } from './NovoTrabalho';
 
 // Janela para escolher o tipo ao criar um atendimento novo
 // Primeiro: é sobre um equipamento ou um serviço? Depois: o que vai para o cliente.
@@ -63,12 +64,11 @@ export default function Lista({ inicial }) {
   const [erro, setErro] = useState('');
   const [armado, setArmado] = useState('');
   const [importando, setImportando] = useState('');
-  const [escolhendo, setEscolhendo] = useState(false);
 
   // vindo da página inicial: /laudos?novo=1 abre a escolha do tipo; /laudos?status=rascunho já filtra
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
-    if (q.has('novo')) setEscolhendo(true);
+    if (q.has('novo')) setTimeout(abrirNovo, 0);
     if (['rascunho', 'aguardando', 'aprovado', 'concluido'].includes(q.get('status'))) setFiltro(q.get('status'));
     if (q.size) window.history.replaceState(null, '', '/laudos');
   }, []);
@@ -173,12 +173,6 @@ export default function Lista({ inicial }) {
       <Menu />
       <input id="importar" type="file" accept="application/json,.json" onChange={importar} hidden />
 
-      <EscolherTipo aberto={escolhendo} fechar={() => setEscolhendo(false)} escolher={(tipo, categoria) => criar({ tipo, categoria })} ocupado={ocupado} />
-
-      {/* celular: botão flutuante para criar */}
-      <button className="so-mobile fab" type="button" onClick={() => setEscolhendo(true)} disabled={ocupado} aria-label="Nova ordem de serviço">
-        <span aria-hidden="true">+</span> Novo
-      </button>
 
       <main className="lista" id="conteudo" tabIndex={-1}>
         <div className="lista-cab">
@@ -194,7 +188,6 @@ export default function Lista({ inicial }) {
                 <label htmlFor="importar">Importar backup</label>
               </div>
             </details>
-            <button className="btn primary so-desktop" type="button" onClick={() => setEscolhendo(true)} disabled={ocupado}>+ Nova ordem de serviço</button>
           </div>
         </div>
         {erro && <p className="estado erro" role="alert">{erro}</p>}
@@ -205,7 +198,7 @@ export default function Lista({ inicial }) {
             <strong>Nenhuma ordem de serviço ainda</strong>
             <span>Crie o primeiro a partir do modelo, ou abra o atendimento da Júlia como exemplo.</span>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
-              <button className="btn primary" type="button" onClick={() => setEscolhendo(true)} disabled={ocupado}>+ Nova ordem de serviço</button>
+              <button className="btn primary" type="button" onClick={abrirNovo}>+ Novo trabalho</button>
               <button className="btn" type="button" onClick={() => criar({ exemplo: true })} disabled={ocupado}>Abrir exemplo</button>
             </div>
           </div>

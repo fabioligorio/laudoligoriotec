@@ -1836,3 +1836,20 @@ body[data-imprimir="L"] .impressao .folha-O, body[data-imprimir="O"] .impressao 
 .ed-adit-item.pendente .st { color: #9a5b00; }
 .ed-adit-item.recusado .st, .ed-adit-item.cancelado .st { color: #8a1f1f; }
 .ed-adit-bts { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* ===== "+ Novo": um lugar só para começar qualquer trabalho ===== */
+.topo-novo { margin-right: 8px; }
+.novo-modal { max-width: 560px; }
+.novo-opcoes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.novo-op { text-align: left; border-left: 4px solid var(--verde); }
+.novo-op.proposta { border-left-color: #6b7c74; }
+.novo-op.orcamento { border-left-color: #F0B23C; }
+@media (max-width: 560px) { .novo-opcoes { grid-template-columns: 1fr; } }
+.prop-ordem { display: grid; gap: 8px; padding: 12px 14px; margin-bottom: 12px; border-radius: 12px; background: #EAF9F1; border: 1px solid #9fdcbc; }
+.prop-ordem span { font-size: 13.5px; color: #2f3a35; }
+.prop-ordem .btn { justify-self: start; }
+@media (max-width: 760px) {
+  .menu-baixo > button.menu-novo { color: var(--preto); }
+  .menu-baixo > button.menu-novo b { display: grid; place-items: center; width: 40px; height: 32px; border-radius: 12px; background: var(--verde); font-size: 24px; font-weight: 600; line-height: 1; }
+  .menu-baixo > button.menu-novo span { color: var(--cinza-claro); }
+}

@@ -45,6 +45,18 @@ export default function PropostaEditor({ inicial }) {
   atual.current = p;
 
   const travada = p.status === 'aprovada';
+  const [gerando, setGerando] = useState(false);
+  // proposta aceita: abre a ordem de serviço ligada a ela (gera na primeira vez)
+  async function irParaOrdem() {
+    setGerando(true);
+    try {
+      const j = await api(`/api/propostas/${p.id}/ordem`, { method: 'POST', body: '{}' });
+      window.location.href = `/r/${j.id}`;
+    } catch (e) {
+      setEstado({ tipo: 'erro', msg: e.message });
+      setGerando(false);
+    }
+  }
   const link = p.token ? `${origem}/p/${p.token}` : '';
   useEffect(() => setOrigem(window.location.origin), []);
 
@@ -167,9 +179,20 @@ export default function PropostaEditor({ inicial }) {
       <div className="app" data-vista={vista}>
         <aside className="side no-print">
           {travada ? (
-            <p className="aviso">
-              Aprovada por <b>{p.aprovacao?.nome}</b> em {hora(p.aprovacao?.em)}. O texto fica travado para guardar o que o cliente aprovou. Para mudar, use <b>Reabrir</b> na aba Envio (o cliente precisa aprovar de novo) ou <b>Duplicar</b>.
-            </p>
+            <>
+              <div className="prop-ordem">
+                <b>Proposta aceita{p.aprovacao?.nome ? ` por ${p.aprovacao.nome}` : ''}</b>
+                <span>{p.ordemId
+                  ? 'Ela já virou uma ordem de serviço: é lá que você acompanha a execução, os aditivos e o pagamento.'
+                  : 'Agora ela vira uma ordem de serviço para executar e cobrar.'}</span>
+                <button type="button" className="btn primary" disabled={gerando} onClick={irParaOrdem}>
+                  {gerando ? 'Abrindo…' : p.ordemId ? 'Abrir a ordem de serviço' : 'Gerar ordem de serviço'}
+                </button>
+              </div>
+              <p className="aviso">
+                Aprovada em {hora(p.aprovacao?.em)}. O texto fica travado para guardar o que o cliente aprovou. Para mudar, use <b>Reabrir</b> na aba Envio (o cliente precisa aprovar de novo) ou <b>Duplicar</b>.
+              </p>
+            </>
           ) : (
             <p className="aviso">Tudo é salvo sozinho. Quando terminar, gere o link na aba <b>Envio</b> e mande ao cliente pelo WhatsApp.</p>
           )}

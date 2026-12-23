@@ -45,6 +45,9 @@ async function _POST(req) {
         aprovacao: null,
         assinatura: null,
         pagamento: null,
+        aditivos: [],
+        propostaId: null,
+        propostaNum: '',
       };
     } else {
       const [m, e] = await Promise.all([lerModelo(), empresaAtual()]);

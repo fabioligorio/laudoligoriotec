@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { propostaPorToken, gravarProposta, contarTentativa } from '@/lib/store';
 import { vencida } from '@/lib/propostas';
+import { gerarOrdemDaProposta } from '@/lib/ordemDaProposta';
 
 export const dynamic = 'force-dynamic';
 
@@ -44,6 +45,9 @@ export async function POST(req) {
   const agora = new Date().toISOString();
   // fica registrado quem aprovou, quando e de qual endereço de internet
   const aprovacao = { nome: quem, em: agora, ip, navegador: String(req.headers.get('user-agent') || '').slice(0, 200), ...(contratante ? { contratante } : {}) };
-  await gravarProposta({ ...p, status: 'aprovada', aprovacao, atualizadoEm: agora }, p.conta);
+  const aprovada = { ...p, status: 'aprovada', aprovacao, atualizadoEm: agora };
+  await gravarProposta(aprovada, p.conta);
+  // aceita: já vira ordem de serviço para executar (se falhar, dá para gerar depois pelo botão)
+  await gerarOrdemDaProposta(aprovada, p.conta).catch((e) => console.error('ordem da proposta', e));
   return NextResponse.json({ aprovacao: { nome: quem, em: agora, contratante } });
 }

@@ -1,10 +1,11 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Logo } from './Marca';
 import { usePessoa, useEmpresa } from './Empresa';
 import { linkAtivar } from '@/lib/plano';
+import NovoTrabalho, { abrirNovo } from './NovoTrabalho';
 
 async function sair() {
   await fetch('/api/logout', { method: 'POST' });
@@ -21,9 +22,9 @@ const Pontos = () => <svg {...tr}><circle cx="5.5" cy="12" r="1.2" /><circle cx=
 
 const SECOES = [
   { href: '/', nome: 'Início', icone: Casa, fixa: true },
-  { href: '/solicitacoes', nome: 'Visitas', icone: Calendario, fixa: true },
   { href: '/laudos', nome: 'Ordens', icone: Prancheta, fixa: true },
-  { href: '/propostas', nome: 'Propostas', icone: Pasta, fixa: true },
+  { href: '/solicitacoes', nome: 'Visitas', icone: Calendario, fixa: true },
+  { href: '/propostas', nome: 'Propostas', icone: Pasta },
   { href: '/financeiro', nome: 'Financeiro', dono: true },
   { href: '/clientes', nome: 'Clientes' },
   { href: '/catalogo', nome: 'Catálogo', dono: true },
@@ -82,6 +83,7 @@ export default function Menu() {
             ))}
           </nav>
           <span className="sp" />
+          <button type="button" className="btn primary so-desktop topo-novo" onClick={abrirNovo} aria-keyshortcuts="Alt+N">+ Novo</button>
           {/* quem está logado; em Minha conta ficam a senha e o Sair */}
           <Link className="btn ghost so-desktop topo-conta" href="/conta" aria-current={atual('/conta')} title="Minha conta e sair">
             {pessoa?.nome ? pessoa.nome.split(' ')[0] : 'Minha conta'}
@@ -89,6 +91,7 @@ export default function Menu() {
         </div>
       </header>
 
+      <NovoTrabalho />
       <AvisoPlano plano={pessoa?.plano} dono={dono} empresa={empresa.nome} />
 
       <nav className="so-mobile menu-baixo no-print" aria-label="Seções do sistema">
@@ -100,8 +103,11 @@ export default function Menu() {
             <button type="button" onClick={sair}>Sair</button>
           </div>
         )}
-        {SECOES_VISIVEIS.filter((s) => s.fixa).map(({ href, nome, icone: Icone }) => (
-          <Link key={href} href={href} aria-current={atual(href)}><Icone /><span>{nome}</span></Link>
+        {SECOES_VISIVEIS.filter((s) => s.fixa).map(({ href, nome, icone: Icone }, i) => (
+          <Fragment key={href}>
+            {i === 2 && <button type="button" className="menu-novo" onClick={abrirNovo} aria-label="Novo: ordem de serviço, orçamento ou proposta"><b aria-hidden="true">+</b><span>Novo</span></button>}
+            <Link href={href} aria-current={atual(href)}><Icone /><span>{nome}</span></Link>
+          </Fragment>
         ))}
         <button
           ref={botao}

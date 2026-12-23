@@ -165,7 +165,7 @@ export default function Editor({ inicial, equipe = null }) {
       <div className="acoes-ed">
         {r.aprovacao && (r.status === 'aprovado' || r.status === 'concluido') && (
           <p className="ed-aprov">
-            <b>{r.aprovacao.pelo === 'link' ? 'Aprovado pelo cliente no link' : 'Marcado como aprovado'}</b>
+            <b>{r.aprovacao.pelo === 'link' ? 'Aprovado pelo cliente no link' : r.aprovacao.pelo === 'proposta' ? `Aceito na proposta ${r.aprovacao.proposta || ''}` : 'Marcado como aprovado'}</b>
             {r.aprovacao.nome ? ` por ${r.aprovacao.nome}` : ''} em {new Date(r.aprovacao.em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}
             {Number.isFinite(r.aprovacao.valor) ? ` · R$ ${r.aprovacao.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : ''}
           </p>
@@ -361,6 +361,9 @@ export default function Editor({ inicial, equipe = null }) {
             <p className="aviso">
               Preencha {soOrc ? 'o orçamento' : serv ? 'a ordem de serviço e o orçamento' : 'o laudo e o orçamento'} e clique em <b>Salvar</b>, no fim do formulário. Depois de mandar ao cliente, marque <b>Aguardando autorização</b>. Quando o serviço terminar, marque <b>Concluído</b>.
             </p>
+          )}
+          {r.propostaId && (
+            <p className="aviso">Esta ordem veio da proposta <Link href={`/propostas/${r.propostaId}`}><b>{r.propostaNum || 'comercial'}</b></Link>, aceita pelo cliente. Execute o serviço por aqui: valor a mais entra como aditivo, e o pagamento é registrado nesta ordem.</p>
           )}
           {!travado && (
             <div className="preencher">
