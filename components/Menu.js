@@ -22,9 +22,8 @@ const Pontos = () => <svg {...tr}><circle cx="5.5" cy="12" r="1.2" /><circle cx=
 
 const SECOES = [
   { href: '/', nome: 'Início', icone: Casa, fixa: true },
-  { href: '/laudos', nome: 'Ordens', icone: Prancheta, fixa: true },
+  { href: '/laudos', nome: 'Trabalhos', icone: Prancheta, fixa: true, tambem: ['/propostas', '/r'] },
   { href: '/solicitacoes', nome: 'Visitas', icone: Calendario, fixa: true },
-  { href: '/propostas', nome: 'Propostas', icone: Pasta },
   { href: '/financeiro', nome: 'Financeiro', dono: true },
   { href: '/clientes', nome: 'Clientes' },
   { href: '/catalogo', nome: 'Catálogo', dono: true },
@@ -34,7 +33,8 @@ const SECOES = [
   { href: '/conta', nome: 'Minha conta', so: 'celular' },
 ];
 
-const ativa = (href, caminho) => (href === '/' ? caminho === '/' : caminho === href || caminho.startsWith(href + '/'));
+const dentro = (href, caminho) => caminho === href || caminho.startsWith(href + '/');
+const ativa = (href, caminho) => (href === '/' ? caminho === '/' : dentro(href, caminho) || (SECOES.find((s) => s.href === href)?.tambem || []).some((t) => dentro(t, caminho)));
 
 // Menu das telas internas: no computador, as seções no cabeçalho; no celular, barra fixa embaixo
 // (Início, Visitas, Ordens de serviço, Propostas e "Mais" com o resto, Minha conta e Sair).

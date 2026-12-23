@@ -540,7 +540,7 @@ export default function Inicio({ passos, geradoEm, saudacao, dia, atualizado, vi
                 { total: visitas?.novas, txt: (n) => pl(n, 'visita nova', 'visitas novas'), href: '/solicitacoes?status=nova' },
                 { total: laudos?.aprovados, txt: (n) => pl(n, 'orçamento aprovado', 'orçamentos aprovados'), href: '/laudos?status=aprovado' },
                 { total: laudos?.rascunho, txt: (n) => pl(n, 'laudo em rascunho', 'laudos em rascunho'), href: '/laudos?status=rascunho' },
-                { total: propostas?.rascunho, txt: (n) => pl(n, 'proposta em rascunho', 'propostas em rascunho'), href: '/propostas?status=rascunho' },
+                { total: propostas?.rascunho, txt: (n) => pl(n, 'proposta em rascunho', 'propostas em rascunho'), href: '/laudos?status=rascunho&tipo=propostas' },
               ]}
               vazio="Nenhuma visita nova nem rascunho parado."
             />
@@ -549,7 +549,7 @@ export default function Inicio({ passos, geradoEm, saudacao, dia, atualizado, vi
               falta={faltaCliente} todas={2} lado="cliente" {...acoes}
               mais={[
                 { total: laudos?.aguardando, txt: (n) => pl(n, 'laudo aguardando', 'laudos aguardando'), href: '/laudos?status=aguardando' },
-                { total: propostas?.enviadas, txt: (n) => pl(n, 'proposta enviada', 'propostas enviadas'), href: '/propostas?status=enviada' },
+                { total: propostas?.enviadas, txt: (n) => pl(n, 'proposta enviada', 'propostas enviadas'), href: '/laudos?status=cliente&tipo=propostas' },
               ]}
               vazio="Nenhum orçamento ou proposta esperando resposta."
             />
@@ -559,8 +559,7 @@ export default function Inicio({ passos, geradoEm, saudacao, dia, atualizado, vi
         <nav className="ini-atalhos" aria-label="Resumo das seções">
           <ul>
             <li><Link href="/solicitacoes">Visitas<Chevron /></Link><span>{!visitas ? '—' : `${soma(visitas.novas, visitas.agendadas)} em andamento`}</span></li>
-            <li><Link href="/laudos">Ordens de serviço<Chevron /></Link><span>{!laudos ? '—' : `${soma(laudos.rascunho, laudos.aguardando, laudos.aprovados)} em andamento`}</span></li>
-            <li><Link href="/propostas">Propostas<Chevron /></Link><span>{!propostas ? '—' : `${soma(propostas.rascunho, propostas.enviadas)} em andamento`}</span></li>
+            <li><Link href="/laudos">Trabalhos<Chevron /></Link><span>{!laudos ? '—' : `${soma(laudos.rascunho, laudos.aguardando, laudos.aprovados, propostas?.rascunho, propostas?.enviadas)} em andamento`}</span></li>
             <li>
               <Link href="/financeiro">Financeiro<Chevron /></Link>
               <span>

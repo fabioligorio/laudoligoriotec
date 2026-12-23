@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { brl, fdate } from '@/lib/format';
-import { STATUS, TIPOS, CATEGORIAS } from '@/lib/status';
+import { CATEGORIAS } from '@/lib/status';
 import Menu from './Menu';
 import { abrirNovo } from './NovoTrabalho';
 
@@ -54,9 +54,47 @@ export function EscolherTipo({ aberto, fechar, escolher, ocupado, categoriaInici
   );
 }
 
-export default function Lista({ inicial }) {
+// Etapas do trabalho, iguais para ordens e propostas
+export const ETAPAS = [
+  ['todos', 'Todos'],
+  ['fazer', 'A fazer'],
+  ['cliente', 'Com o cliente'],
+  ['execucao', 'Em execução'],
+  ['concluido', 'Concluídos'],
+];
+const ETAPA_OS = { rascunho: 'fazer', aguardando: 'cliente', aprovado: 'execucao', concluido: 'concluido' };
+const ETAPA_PROP = { rascunho: 'fazer', enviada: 'cliente', aprovada: 'execucao', recusada: 'recusada' };
+// links antigos (?status=rascunho…) continuam funcionando
+const DO_STATUS = { rascunho: 'fazer', aguardando: 'cliente', aprovado: 'execucao', concluido: 'concluido', enviada: 'cliente', aprovada: 'execucao' };
+
+function linhaOS(r) {
+  const etapa = ETAPA_OS[r.status] || 'fazer';
+  let sit = { rascunho: 'Rascunho', aguardando: 'Esperando aprovação', aprovado: 'Aprovado: executar', concluido: 'Concluído' }[r.status] || 'Rascunho';
+  let pill = r.status;
+  if (r.status === 'concluido' && !r.pagamento) { sit = 'Concluído · a receber'; pill = 'aguardando'; }
+  if (r.status === 'concluido' && r.pagamento) sit = 'Concluído e pago';
+  const tipo = r.tipo === 'orcamento' ? 'Orçamento' : r.categoria === 'servico' ? 'Ordem de serviço' : 'Laudo';
+  return {
+    chave: 'r' + r.id, id: r.id, kind: 'os', etapa, sit, pill, tipo, num: r.num, cliente: r.cliente, titulo: r.equip,
+    data: r.data, total: r.total, href: `/r/${r.id}`, pdf: `/r/${r.id}/imprimir`, de: r.propostaNum,
+    excluir: r.status !== 'concluido', categoria: r.categoria || 'equipamento',
+  };
+}
+function linhaProposta(p) {
+  const etapa = ETAPA_PROP[p.status] || 'fazer';
+  const sit = { rascunho: 'Rascunho', enviada: 'Esperando o aceite', aprovada: 'Aceita: gerar ordem', recusada: 'Recusada' }[p.status] || 'Rascunho';
+  const pill = { rascunho: 'rascunho', enviada: 'aguardando', aprovada: 'aprovado', recusada: 'cancelada' }[p.status] || 'rascunho';
+  return {
+    chave: 'p' + p.id, id: p.id, kind: 'proposta', etapa, sit, pill, tipo: 'Proposta', num: p.num, cliente: p.cliente, titulo: p.titulo,
+    data: p.data, total: p.total, href: `/propostas/${p.id}`, excluir: p.status !== 'aprovada', categoria: 'servico',
+  };
+}
+
+export default function Lista({ inicial, propostas: propsIniciais = [] }) {
   const router = useRouter();
   const [itens, setItens] = useState(inicial);
+  const [propostas, setPropostas] = useState(propsIniciais);
+  const [tipo, setTipo] = useState('tudo');
   const [filtro, setFiltro] = useState('todos');
   const [cat, setCat] = useState('todas');
   const [busca, setBusca] = useState('');
@@ -69,18 +107,29 @@ export default function Lista({ inicial }) {
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
     if (q.has('novo')) setTimeout(abrirNovo, 0);
-    if (['rascunho', 'aguardando', 'aprovado', 'concluido'].includes(q.get('status'))) setFiltro(q.get('status'));
+    if (DO_STATUS[q.get('status')] || ETAPAS.some(([k]) => k === q.get('status'))) setFiltro(DO_STATUS[q.get('status')] || q.get('status'));
+    if (['ordens', 'propostas'].includes(q.get('tipo'))) setTipo(q.get('tipo'));
     if (q.size) window.history.replaceState(null, '', '/laudos');
   }, []);
 
+  // proposta aceita que já virou ordem aparece só pela ordem (sem duplicar)
+  const linhas = useMemo(() => {
+    const ordens = new Set(itens.map((r) => r.id));
+    const ls = [
+      ...itens.map(linhaOS),
+      ...propostas.filter((p) => !(p.ordemId && ordens.has(p.ordemId))).map(linhaProposta),
+    ];
+    return ls.sort((a, b) => String(b.data || '').localeCompare(String(a.data || '')));
+  }, [itens, propostas]);
+  const doTipo = (l) => tipo === 'tudo' || (tipo === 'propostas' ? l.kind === 'proposta' : l.kind === 'os');
   const visiveis = useMemo(() => {
     const q = busca.trim().toLowerCase();
-    return itens.filter((r) =>
-      (filtro === 'todos' || r.status === filtro) &&
-      (cat === 'todas' || (r.categoria || 'equipamento') === cat) &&
-      (!q || [r.cliente, r.equip, r.num].some((v) => String(v || '').toLowerCase().includes(q)))
+    return linhas.filter((l) =>
+      (filtro === 'todos' ? l.etapa !== 'recusada' : l.etapa === filtro) && doTipo(l) &&
+      (cat === 'todas' || l.categoria === cat) &&
+      (!q || [l.cliente, l.titulo, l.num].some((v) => String(v || '').toLowerCase().includes(q)))
     );
-  }, [itens, filtro, cat, busca]);
+  }, [linhas, filtro, cat, busca, tipo]);
 
   async function criar(corpo = {}) {
     setOcupado(true);
@@ -100,17 +149,18 @@ export default function Lista({ inicial }) {
     }
   }
 
-  async function excluir(id) {
-    if (armado !== id) {
-      setArmado(id);
-      setTimeout(() => setArmado((a) => (a === id ? '' : a)), 4000);
+  async function excluir(l) {
+    if (armado !== l.chave) {
+      setArmado(l.chave);
+      setTimeout(() => setArmado((a) => (a === l.chave ? '' : a)), 4000);
       return;
     }
     setArmado('');
-    const res = await fetch(`/api/relatorios/${id}`, { method: 'DELETE' });
+    const res = await fetch(l.kind === 'proposta' ? `/api/propostas/${l.id}` : `/api/relatorios/${l.id}`, { method: 'DELETE' });
     const j = await res.json().catch(() => ({}));
     if (!res.ok) { setErro(j.erro || 'Não foi possível excluir.'); return; }
-    setItens((l) => l.filter((r) => r.id !== id));
+    if (l.kind === 'proposta') setPropostas((ps) => ps.filter((p) => p.id !== l.id));
+    else setItens((rs) => rs.filter((r) => r.id !== l.id));
   }
 
   // Lê o arquivo de backup e envia um relatório por vez
@@ -166,7 +216,8 @@ export default function Lista({ inicial }) {
     setTimeout(() => window.location.reload(), 1500);
   }
 
-  const contagem = (s) => itens.filter((r) => s === 'todos' || r.status === s).length;
+  const contagem = (s) => linhas.filter((l) => doTipo(l) && (s === 'todos' ? l.etapa !== 'recusada' : l.etapa === s)).length;
+  const recusadas = linhas.filter((l) => l.etapa === 'recusada').length;
 
   return (
     <>
@@ -177,7 +228,7 @@ export default function Lista({ inicial }) {
       <main className="lista" id="conteudo" tabIndex={-1}>
         <div className="lista-cab">
           <div className="lista-titulo">
-            <h2>Ordens de <em>serviço</em></h2>
+            <h2>Meus <em>trabalhos</em></h2>
           </div>
           <div className="lista-acoes">
             <details className="lista-opcoes">
@@ -193,9 +244,9 @@ export default function Lista({ inicial }) {
         {erro && <p className="estado erro" role="alert">{erro}</p>}
         {importando && <p className="estado" role="status">{importando}</p>}
 
-        {itens.length === 0 ? (
+        {linhas.length === 0 ? (
           <div className="vazio">
-            <strong>Nenhuma ordem de serviço ainda</strong>
+            <strong>Nenhum trabalho ainda</strong>
             <span>Crie o primeiro a partir do modelo, ou abra o atendimento da Júlia como exemplo.</span>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
               <button className="btn primary" type="button" onClick={abrirNovo}>+ Novo trabalho</button>
@@ -206,15 +257,15 @@ export default function Lista({ inicial }) {
           <>
             <div className="filtros">
               <div className="chips" role="group" aria-label="Filtrar por situação">
-                {[['todos', 'Todos'], ['rascunho', 'Rascunhos'], ['aguardando', 'Aguardando autorização'], ['aprovado', 'Aprovados'], ['concluido', 'Concluídos']].map(([k, t]) => (
+                {[...ETAPAS, ...(recusadas ? [['recusada', 'Recusadas']] : [])].map(([k, t]) => (
                   <button key={k} type="button" aria-pressed={filtro === k} onClick={() => setFiltro(k)}>
                     {t} ({contagem(k)})
                   </button>
                 ))}
               </div>
-              <div className="chips" role="group" aria-label="Filtrar por categoria">
-                {[['todas', 'Tudo'], ['equipamento', 'Equipamentos'], ['servico', 'Serviços']].map(([k, t]) => (
-                  <button key={k} type="button" aria-pressed={cat === k} onClick={() => setCat(k)}>{t}</button>
+              <div className="chips" role="group" aria-label="Filtrar por tipo">
+                {[['tudo', 'Tudo'], ['ordens', 'Ordens e orçamentos'], ['propostas', 'Propostas']].map(([k, t]) => (
+                  <button key={k} type="button" aria-pressed={tipo === k} onClick={() => setTipo(k)}>{t}</button>
                 ))}
               </div>
               <input id="busca" type="search" aria-label="Buscar por cliente, equipamento, serviço ou nº" placeholder="Buscar por cliente, equipamento, serviço ou nº" value={busca} onChange={(e) => setBusca(e.target.value)} />
@@ -222,28 +273,28 @@ export default function Lista({ inicial }) {
             <div className="tabela">
               <table>
                 <thead>
-                  <tr><th>Nº</th><th>Cliente</th><th>Equipamento / serviço</th><th>Data</th><th>Total</th><th>Situação</th><th /></tr>
+                  <tr><th>Nº</th><th>Cliente</th><th>Trabalho</th><th>Data</th><th>Total</th><th>Situação</th><th /></tr>
                 </thead>
                 <tbody>
-                  {visiveis.map((r) => (
-                    <tr key={r.id} className="linha">
-                      <td className="num c-num" data-rotulo="Nº">{r.num}</td>
-                      <td className="cli c-cli" data-rotulo="Cliente">{r.cliente || <em style={{ color: 'var(--muted)' }}>sem nome</em>}</td>
-                      <td className="c-equip" data-rotulo="Equipamento / serviço">
-                        {r.equip}
-                        {r.categoria === 'servico' && <span className="tag-tipo serv">{CATEGORIAS.servico.curto}</span>}
-                        {r.tipo === 'orcamento' && <span className="tag-tipo">{TIPOS.orcamento.curto}</span>}
+                  {visiveis.map((l) => (
+                    <tr key={l.chave} className="linha">
+                      <td className="num c-num" data-rotulo="Nº">{l.num}</td>
+                      <td className="cli c-cli" data-rotulo="Cliente">{l.cliente || <em style={{ color: 'var(--muted)' }}>sem nome</em>}</td>
+                      <td className="c-equip" data-rotulo="Trabalho">
+                        <Link href={l.href} className="c-link">{l.titulo || <em style={{ color: 'var(--muted)' }}>sem título</em>}</Link>
+                        <span className={'tag-tipo' + (l.kind === 'proposta' ? ' prop' : l.tipo === 'Ordem de serviço' ? ' serv' : '')}>{l.tipo}</span>
+                        {l.de && <span className="tag-tipo prop" title="Gerada da proposta aceita">da {l.de}</span>}
                       </td>
-                      <td className="num c-data" data-rotulo="Data">{fdate(r.data)}</td>
-                      <td className="num c-total" data-rotulo="Total">R$ {brl(r.total)}</td>
-                      <td className="c-sit"><span className={`pill ${r.status}`}>{(STATUS[r.status] || STATUS.rascunho).curto}</span></td>
+                      <td className="num c-data" data-rotulo="Data">{fdate(l.data)}</td>
+                      <td className="num c-total" data-rotulo="Total">R$ {brl(l.total)}</td>
+                      <td className="c-sit"><span className={`pill ${l.pill}`}>{l.sit}</span></td>
                       <td className="c-acoes">
                         <div className="acoes">
-                          <Link className="btn" href={`/r/${r.id}`}>{r.status === 'concluido' ? 'Abrir' : 'Editar'}</Link>
-                          <a className="btn" href={`/r/${r.id}/imprimir`} target="_blank" rel="noopener" title="Abre o laudo e o orçamento prontos para salvar em PDF">PDF</a>
-                          {r.status !== 'concluido' && (
-                            <button className="btn warn" type="button" onClick={() => excluir(r.id)}>
-                              {armado === r.id ? 'Confirmar' : 'Excluir'}
+                          <Link className="btn" href={l.href}>Abrir</Link>
+                          {l.pdf && <a className="btn" href={l.pdf} target="_blank" rel="noopener" title="Abre pronto para salvar em PDF">PDF</a>}
+                          {l.excluir && (
+                            <button className="btn warn" type="button" onClick={() => excluir(l)}>
+                              {armado === l.chave ? 'Confirmar' : 'Excluir'}
                             </button>
                           )}
                         </div>

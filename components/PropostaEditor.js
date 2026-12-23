@@ -167,8 +167,8 @@ export default function PropostaEditor({ inicial }) {
     <>
       <header className="topo no-print">
         <div className="topo-in">
-          <Link href="/propostas" className="marca-link so-desktop" aria-label="Voltar para as propostas"><Logo escuro altura={30} /></Link>
-          <Link href="/propostas" className="btn ghost">← Propostas</Link>
+          <Link href="/laudos" className="marca-link so-desktop" aria-label="Voltar para os trabalhos"><Logo escuro altura={30} /></Link>
+          <Link href="/laudos" className="btn ghost">← Trabalhos</Link>
           <strong style={{ fontSize: 15 }}>{numeroProposta(p)}{p.cliente ? ` · ${p.cliente}` : ''}</strong>
           <span className={`pill ${st.classe}`}>{st.rotulo}</span>
           <span className="sp" />
