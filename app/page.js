@@ -5,6 +5,7 @@ import { resumoProposta, STATUS_PROPOSTA } from '@/lib/propostas';
 import { dataDoConcluido, noPeriodo } from '@/lib/periodo';
 import { zapDoCliente, STATUS_VISITA } from '@/lib/visitas';
 import { rotuloStatus } from '@/lib/status';
+import { brl } from '@/lib/format';
 import { exigirLogin } from '@/lib/sessao';
 import { LEGADO } from '@/lib/auth';
 
@@ -102,15 +103,20 @@ export default async function Pagina() {
     })),
     // o cliente aprovou: agora é fazer o serviço (vai para o topo)
     ...(rel || []).filter((r) => r.status === 'aprovado').map((r) => ({
-      chave: `r${r.id}`, grupo: 0, tipo: `${qual(r)} aprovado pelo cliente`, nome: r.cliente, detalhe: r.equip, href: `/r/${r.id}`,
+      chave: `r${r.id}`, grupo: 0, tipo: `${qual(r)} · Aprovado: executar`, nome: r.cliente, detalhe: r.equip, href: `/r/${r.id}`,
       quando: r.aprovacao?.em || r.atualizadoEm,
     })),
+    // o cliente recusou um aditivo: precisa conversar ou cancelar
+    ...(rel || []).filter((r) => r.aditivo?.status === 'recusado' && !r.pagamento).map((r) => ({
+      chave: `ar${r.id}`, grupo: 0, tipo: 'Aditivo recusado pelo cliente', nome: r.cliente,
+      detalhe: [`R$ ${brl(r.aditivo.valor)}`, r.aditivo.obs && `“${r.aditivo.obs}”`].filter(Boolean).join(' · '), href: `/r/${r.id}`, quando: r.aditivo.em,
+    })),
     ...(rel || []).filter((r) => r.status === 'rascunho').map((r) => ({
-      chave: `r${r.id}`, grupo: adiado(r) ? 2 : 1, tipo: `${qual(r)} em rascunho`, nome: r.cliente, detalhe: r.equip, href: `/r/${r.id}`,
+      chave: `r${r.id}`, grupo: adiado(r) ? 2 : 1, tipo: `${qual(r)} · Rascunho`, nome: r.cliente, detalhe: r.equip, href: `/r/${r.id}`,
       quando: r.atualizadoEm, adiadoAte: adiado(r) ? r.adiadoAte : null, acao: { tipo: 'rascunho', fonte: 'laudo', id: r.id },
     })),
     ...(prop || []).filter((p) => p.status === 'rascunho').map((p) => ({
-      chave: `p${p.id}`, grupo: adiado(p) ? 2 : 1, tipo: 'Proposta em rascunho', nome: p.cliente, detalhe: p.titulo, href: `/propostas/${p.id}`,
+      chave: `p${p.id}`, grupo: adiado(p) ? 2 : 1, tipo: 'Proposta · Rascunho', nome: p.cliente, detalhe: p.titulo, href: `/propostas/${p.id}`,
       quando: p.atualizadoEm, adiadoAte: adiado(p) ? p.adiadoAte : null, acao: { tipo: 'rascunho', fonte: 'proposta', id: p.id },
     })),
   ].sort(porUrgencia); // visitas novas primeiro (esfriam rápido), depois rascunhos; os adiados por último
@@ -118,16 +124,31 @@ export default async function Pagina() {
   const vencendo = diaISO(agora, 3);
   const comCliente = [
     ...(rel || []).filter((r) => r.status === 'aguardando').map((r) => ({
-      chave: `r${r.id}`, grupo: 1, tipo: `${qual(r)} com o cliente`, nome: r.cliente, detalhe: r.equip, href: `/r/${r.id}`,
+      chave: `r${r.id}`, grupo: 1, tipo: `${qual(r)} · Com o cliente`, nome: r.cliente, detalhe: r.equip, href: `/r/${r.id}`,
       quando: r.enviadoEm || r.atualizadoEm, lembradoEm: r.lembradoEm,
       acao: { tipo: 'laudo', id: r.id, num: r.num, equip: r.equip, servico: r.categoria === 'servico', token: r.linkToken, zap: zapDoLaudo(r) },
     })),
     ...(prop || []).filter((p) => p.status === 'enviada').map((p) => ({
-      chave: `p${p.id}`, grupo: p.validaAte && p.validaAte <= vencendo ? 0 : 1, tipo: 'Proposta enviada', nome: p.cliente, detalhe: p.titulo,
+      chave: `p${p.id}`, grupo: p.validaAte && p.validaAte <= vencendo ? 0 : 1, tipo: 'Proposta · Com o cliente', nome: p.cliente, detalhe: p.titulo,
       href: `/propostas/${p.id}`, quando: p.enviadaEm || p.atualizadoEm, vence: p.validaAte, lembradoEm: p.lembradoEm,
       acao: { tipo: 'proposta', id: p.id, num: p.num, titulo: p.titulo, vence: p.validaAte, token: p.linkToken, zap: zapDoCliente(p.clienteZap) || zapDoCliente(zapCli.get(p.clienteId)) },
     })),
+    // aditivo lançado depois da aprovação, esperando o cliente confirmar
+    ...(rel || []).filter((r) => r.aditivo?.status === 'pendente' && !r.pagamento).map((r) => ({
+      chave: `ap${r.id}`, grupo: 1, tipo: 'Aditivo · Com o cliente', nome: r.cliente, detalhe: `+ R$ ${brl(r.aditivo.valor)} · ${r.equip}`,
+      href: `/r/${r.id}`, quando: r.aditivo.em,
+    })),
   ].sort(porUrgencia); // propostas vencendo em até 3 dias primeiro; depois o mais antigo, que pede cobrança
+
+  // concluído e ainda não pago: o dinheiro que falta entrar (o mais antigo primeiro)
+  const aReceberLista = (rel || []).filter((r) => r.status === 'concluido' && !r.pagamento && r.total > 0)
+    .sort((a, b) => String(a.concluidoEm || '').localeCompare(String(b.concluidoEm || '')));
+  const aReceber = aReceberLista.map((r) => ({
+    chave: `rc${r.id}`, grupo: 0, tipo: `${qual(r)} · Concluído, a receber`, nome: r.cliente, detalhe: `R$ ${brl(r.total)} · ${r.equip}`,
+    href: `/r/${r.id}`, quando: r.concluidoEm || r.atualizadoEm,
+    acao: { tipo: 'cobrar', id: r.id, num: r.num, total: r.total, token: r.linkToken, zap: zapDoLaudo(r) },
+  }));
+  const aReceberTotal = aReceberLista.reduce((s, r) => s + r.total, 0);
 
   // uma lista só falha inteira se nenhuma das fontes dela carregou; senão mostra o que veio e avisa o que faltou
   const faltaVoce = [[vis, 'visitas'], [rel, 'laudos'], [prop, 'propostas']].filter(([x]) => x === null).map(([, n]) => n);
@@ -167,6 +188,9 @@ export default async function Pagina() {
       comVoce={comVoce.slice(0, 6)}
       comVoceTotal={comVoce.length}
       comVoceAdiados={comVoce.filter((x) => x.grupo === 2).length}
+      aReceber={aReceber.slice(0, 6)}
+      aReceberQtd={rel ? aReceber.length : null}
+      aReceberTotal={aReceberTotal}
       comCliente={comCliente.slice(0, 6)}
       comClienteTotal={comCliente.length}
       busca={busca}

@@ -197,6 +197,21 @@ function Acoes({ it, origem, agora, estado, lembrar, desfazer, adiar }) {
     );
   }
 
+  // concluído e não pago: cobrar pelo WhatsApp, com o link onde está o PIX
+  if (a.tipo === 'cobrar') {
+    const link = a.token && origem ? `\n${origem}/c/${a.token}#pagamento` : '';
+    const msg = `Olá${it.nome ? `, ${String(it.nome).trim()}` : ''}! ${apresentacao(empresa)} O serviço${a.num ? ` da ordem nº ${a.num}` : ''} foi concluído. O valor ficou em R$ ${brl(a.total)}.${link ? ' Você pode pagar pelo PIX neste link:' : ''}${link}`;
+    const hrefC = `${a.zap || 'https://wa.me/'}?text=${encodeURIComponent(msg)}`;
+    return (
+      <div className="fila-acoes">
+        <a className="fila-acao" href={hrefC} target="_blank" rel="noopener" aria-label={`Cobrar ${nome} pelo WhatsApp (abre fora do sistema)`}>
+          <IconeConversa />{a.zap ? 'Cobrar' : 'Cobrar (escolher contato)'}
+        </a>
+        <Link className="fila-acao leve" href={`${it.href}#pagamento`} aria-label={`Registrar o pagamento de ${nome}`}>Registrar pagamento</Link>
+      </div>
+    );
+  }
+
   const texto = encodeURIComponent(mensagemLembrete(it, origem, agora, empresa));
   // sem telefone (laudo sem cliente cadastrado nem visita): o WhatsApp abre para você escolher a conversa
   const href = a.zap ? `${a.zap}?text=${texto}` : `https://wa.me/?text=${texto}`;
@@ -258,7 +273,7 @@ function Fila({ id, titulo, itens, total, vazio, agora, falta, todas, mais, lado
                           {venc && <span className={`fila-alerta${venc.forte ? ' forte' : ''}`}>{venc.txt}</span>}
                           {parado && (
                             <span className={`fila-alerta${dias >= 21 && !venc?.forte ? ' forte' : ''}`}>
-                              {lado === 'cliente' ? 'Sem resposta' : 'Parado'} há {dias} dias{lemb ? `, lembrado ${quandoLemb}` : ''}
+                              {lado === 'cliente' ? 'Sem resposta' : lado === 'receber' ? 'Sem pagamento' : 'Parado'} há {dias} dias{lemb ? `, lembrado ${quandoLemb}` : ''}
                             </span>
                           )}
                         </span>
@@ -378,7 +393,7 @@ function PrimeirosPassos({ passos }) {
   );
 }
 
-export default function Inicio({ passos, geradoEm, saudacao, dia, atualizado, visitas, laudos, propostas, financeiro, clientes, atendidos = 0, proximas = [], proximasTotal = 0, comVoce, comVoceTotal, comVoceAdiados = 0, comCliente, comClienteTotal, busca = [], faltaVoce = [], faltaCliente = [], falhou, falhas = [] }) {
+export default function Inicio({ passos, geradoEm, saudacao, dia, atualizado, visitas, laudos, propostas, financeiro, clientes, atendidos = 0, proximas = [], proximasTotal = 0, comVoce, comVoceTotal, comVoceAdiados = 0, comCliente, comClienteTotal, aReceber = [], aReceberQtd = 0, aReceberTotal = 0, busca = [], faltaVoce = [], faltaCliente = [], falhou, falhas = [] }) {
   const router = useRouter();
   const campo = useRef(null);
   const [agora, setAgora] = useState(null);
@@ -532,14 +547,14 @@ export default function Inicio({ passos, geradoEm, saudacao, dia, atualizado, vi
         </search>
 
         {buscando ? <Resultados termo={termo} busca={busca} /> : (
-          <div className="filas">
+          <div className={`filas${aReceberQtd != null ? ' tres' : ''}`}>
             <Fila
               id="h-voce" titulo="Com você" itens={comVoce} total={comVoceTotal} agora={agora}
               falta={faltaVoce} todas={3} lado="voce" {...acoes}
               mais={[
                 { total: visitas?.novas, txt: (n) => pl(n, 'visita nova', 'visitas novas'), href: '/solicitacoes?status=nova' },
-                { total: laudos?.aprovados, txt: (n) => pl(n, 'orçamento aprovado', 'orçamentos aprovados'), href: '/laudos?status=aprovado' },
-                { total: laudos?.rascunho, txt: (n) => pl(n, 'laudo em rascunho', 'laudos em rascunho'), href: '/laudos?status=rascunho' },
+                { total: laudos?.aprovados, txt: (n) => pl(n, 'aprovado para executar', 'aprovados para executar'), href: '/laudos?status=aprovado' },
+                { total: laudos?.rascunho, txt: (n) => pl(n, 'ordem em rascunho', 'ordens em rascunho'), href: '/laudos?status=rascunho' },
                 { total: propostas?.rascunho, txt: (n) => pl(n, 'proposta em rascunho', 'propostas em rascunho'), href: '/laudos?status=rascunho&tipo=propostas' },
               ]}
               vazio="Nenhuma visita nova nem rascunho parado."
@@ -548,38 +563,57 @@ export default function Inicio({ passos, geradoEm, saudacao, dia, atualizado, vi
               id="h-cliente" titulo="Com o cliente" itens={comCliente} total={comClienteTotal} agora={agora}
               falta={faltaCliente} todas={2} lado="cliente" {...acoes}
               mais={[
-                { total: laudos?.aguardando, txt: (n) => pl(n, 'laudo aguardando', 'laudos aguardando'), href: '/laudos?status=aguardando' },
+                { total: laudos?.aguardando, txt: (n) => pl(n, 'ordem com o cliente', 'ordens com o cliente'), href: '/laudos?status=aguardando' },
                 { total: propostas?.enviadas, txt: (n) => pl(n, 'proposta enviada', 'propostas enviadas'), href: '/laudos?status=cliente&tipo=propostas' },
               ]}
               vazio="Nenhum orçamento ou proposta esperando resposta."
             />
+            {aReceberQtd != null && (
+              <Fila
+                id="h-receber" titulo="A receber" itens={aReceber} total={aReceberQtd} agora={agora}
+                falta={[]} todas={1} lado="receber" {...acoes}
+                mais={[{ total: aReceberQtd, txt: (n) => `${pl(n, 'serviço', 'serviços')} no financeiro`, href: '/financeiro' }]}
+                vazio="Nenhum serviço concluído esperando pagamento."
+              />
+            )}
           </div>
         )}
 
         <nav className="ini-atalhos" aria-label="Resumo das seções">
           <ul>
-            <li><Link href="/solicitacoes">Visitas<Chevron /></Link><span>{!visitas ? '—' : `${soma(visitas.novas, visitas.agendadas)} em andamento`}</span></li>
-            <li><Link href="/laudos">Trabalhos<Chevron /></Link><span>{!laudos ? '—' : `${soma(laudos.rascunho, laudos.aguardando, laudos.aprovados, propostas?.rascunho, propostas?.enviadas)} em andamento`}</span></li>
             <li>
-              <Link href="/financeiro">Financeiro<Chevron /></Link>
-              <span>
-                {!financeiro ? '—'
-                  : financeiro.servicos ? <>{pl(financeiro.servicos, 'concluído', 'concluídos')} no mês · <span className="ini-valor">{oculto ? 'R$ ••••' : `R$ ${brl(financeiro.total)}`}</span></>
-                    : 'nenhum concluído no mês'}
-              </span>
-              {financeiro?.servicos > 0 && (
+              <Link href="/solicitacoes"><span className="ini-at-rot">Visitas<Chevron /></span>
+                <b className="ini-at-num">{!visitas ? '—' : soma(visitas.novas, visitas.agendadas)}</b>
+                <span className="ini-at-sub">{!visitas ? 'não carregou' : `${pl(visitas.novas || 0, 'nova', 'novas')} · ${visitas.agendadas || 0} agendada${visitas.agendadas === 1 ? '' : 's'}`}</span>
+              </Link>
+            </li>
+            <li>
+              <Link href="/laudos"><span className="ini-at-rot">Trabalhos<Chevron /></span>
+                <b className="ini-at-num">{!laudos ? '—' : soma(laudos.rascunho, laudos.aguardando, laudos.aprovados, propostas?.rascunho, propostas?.enviadas)}</b>
+                <span className="ini-at-sub">em andamento</span>
+              </Link>
+            </li>
+            <li className="ini-at-fin">
+              <Link href="/financeiro"><span className="ini-at-rot">Financeiro<Chevron /></span>
+                <b className="ini-at-num ini-valor">{!financeiro ? '—' : oculto ? 'R$ ••••' : `R$ ${brl(financeiro.total)}`}</b>
+                <span className="ini-at-sub">
+                  {!financeiro ? 'não carregou' : `${pl(financeiro.servicos, 'concluído', 'concluídos')} no mês`}
+                  {aReceberTotal > 0 && <> · a receber {oculto ? 'R$ ••••' : `R$ ${brl(aReceberTotal)}`}</>}
+                </span>
+              </Link>
+              {(financeiro?.servicos > 0 || aReceberTotal > 0) && (
                 <button type="button" className="ini-olho" onClick={alternarValores}>
-                  {oculto ? 'Mostrar valor' : 'Ocultar valor'}
+                  {oculto ? 'Mostrar valores' : 'Ocultar valores'}
                 </button>
               )}
             </li>
             <li>
-              <Link href="/clientes">Clientes<Chevron /></Link>
-              <span>
-                {clientes == null ? '—'
-                  : clientes > 0 ? `${clientes} no cadastro`
-                    : atendidos ? `nenhum cadastrado ainda (${atendidos} aparecem nos atendimentos)` : 'nenhum cadastrado ainda'}
-              </span>
+              <Link href="/clientes"><span className="ini-at-rot">Clientes<Chevron /></span>
+                <b className="ini-at-num">{clientes == null ? '—' : clientes}</b>
+                <span className="ini-at-sub">
+                  {clientes == null ? 'não carregou' : clientes > 0 ? 'no cadastro' : atendidos ? `${atendidos} aparecem nos atendimentos` : 'nenhum cadastrado ainda'}
+                </span>
+              </Link>
             </li>
           </ul>
         </nav>
