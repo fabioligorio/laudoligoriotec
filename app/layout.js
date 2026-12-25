@@ -1,16 +1,10 @@
 import './globals.css';
-import { Inter, Space_Grotesk, Allura } from 'next/font/google';
 import { EmpresaProvider, PessoaProvider } from '@/components/Empresa';
 import { sessaoAtual } from '@/lib/sessao';
 import { lerConta } from '@/lib/store';
 import { estadoConta } from '@/lib/plano';
 import { LEGADO } from '@/lib/auth';
 import { empresaAtual } from '@/lib/empresaServidor';
-
-// Fontes servidas pelo próprio sistema (mais rápido no 4G e sem mandar o endereço dos visitantes ao Google)
-const fonteUi = Inter({ subsets: ['latin'], weight: ['400', '500', '600', '700'], display: 'swap', variable: '--fonte-ui' });
-const fonteDisp = Space_Grotesk({ subsets: ['latin'], weight: ['500', '700'], display: 'swap', variable: '--fonte-disp' });
-const fonteAssin = Allura({ subsets: ['latin'], weight: '400', display: 'swap', variable: '--fonte-assin' });
 
 export const metadata = {
   title: { default: 'LigorioTec · Sistema', template: '%s · LigorioTec' },
@@ -25,7 +19,16 @@ export default async function RootLayout({ children }) {
   const plano = s && s.conta !== LEGADO ? estadoConta(await lerConta(s.conta).catch(() => null)) : null;
   const pessoa = s ? { nome: s.nome, papel: s.papel, admin: !!s.admin, plano, painel: s.conta === LEGADO && s.papel === 'dono' } : null;
   return (
-    <html lang="pt-BR" className={`${fonteUi.variable} ${fonteDisp.variable} ${fonteAssin.variable}`}>
+    <html lang="pt-BR">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
+        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700&family=Allura&display=swap"
+        />
+      </head>
       <body><PessoaProvider valor={pessoa}><EmpresaProvider valor={empresa}>{children}</EmpresaProvider></PessoaProvider></body>
     </html>
   );
