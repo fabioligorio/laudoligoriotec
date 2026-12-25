@@ -39,7 +39,7 @@ export function MarcaEmpresa({ escuro = false, altura = 40, e: dada }) {
     <span
       className="marca-emp marca-emp-nome"
       style={{
-        fontFamily: '"Space Grotesk", "Segoe UI", Arial, sans-serif',
+        fontFamily: 'var(--fonte-disp, "Space Grotesk"), "Segoe UI", Arial, sans-serif',
         fontWeight: 700,
         fontSize: altura * 0.7,
         letterSpacing: '-0.03em',

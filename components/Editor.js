@@ -656,7 +656,7 @@ export default function Editor({ inicial, equipe = null }) {
             <span className="sp" />
             <button className="btn" type="button" onClick={duplicar}>Duplicar</button>
             {!travado && (
-              <button className="btn primary" type="button" onClick={() => salvar(undefined, 'Salvo.')} disabled={estado.tipo === 'salvando'}>
+              <button className="btn" type="button" onClick={() => salvar(undefined, 'Salvo.')} disabled={estado.tipo === 'salvando'}>
                 Salvar
               </button>
             )}

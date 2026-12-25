@@ -35,7 +35,7 @@ export function Logo({ escuro = false, altura = 40, className = '' }) {
       <span
         aria-hidden="true"
         style={{
-          fontFamily: '"Space Grotesk", "Segoe UI", Arial, sans-serif',
+          fontFamily: 'var(--fonte-disp, "Space Grotesk"), "Segoe UI", Arial, sans-serif',
           fontWeight: 700,
           fontSize: altura * 0.75,
           letterSpacing: '-0.04em',

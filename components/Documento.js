@@ -28,6 +28,8 @@ export function useQR(zap, site) {
 }
 
 function Cabecalho({ r, qr, titulo, umaLinha, rotNum, rotData }) {
+  const e = useEmpresa();
+  const zap = zapVisivel(e);
   return (
     <>
       <div className="pg-top"><i /><b /></div>
@@ -40,8 +42,14 @@ function Cabecalho({ r, qr, titulo, umaLinha, rotNum, rotData }) {
           {rotData}<strong>{fdate(r.data)}</strong>
         </div>
         <div className="qr">
-          {qr && <img src={qr} alt="" />}
-          Fale conosco<br />no WhatsApp
+          {qr ? (
+            <>
+              <img src={qr} alt="" />
+              Fale conosco<br />no WhatsApp
+            </>
+          ) : zap ? (
+            <>WhatsApp<br /><b>{zap}</b></>
+          ) : null}
         </div>
       </div>
     </>
@@ -393,6 +401,8 @@ export function Escala({ children }) {
   const ref = useRef(null);
   const [s, setS] = useState(1);
   const [h, setH] = useState(1123);
+  // até o script medir, a folha fica invisível (sem aparecer cortada no celular)
+  const [pronto, setPronto] = useState(false);
   useIsoLayoutEffect(() => {
     const w = ref.current;
     const p = w.firstElementChild;
@@ -400,6 +410,7 @@ export function Escala({ children }) {
       const sc = Math.min(1, w.clientWidth / 794);
       setS(sc);
       setH(p.offsetHeight * sc);
+      setPronto(true);
     };
     medir();
     const ro = new ResizeObserver(medir);
@@ -409,7 +420,7 @@ export function Escala({ children }) {
   }, []);
   return (
     <div className="sheet-wrap" ref={ref} style={{ height: h }}>
-      <div className="sheet-inner" style={{ transform: `scale(${s})` }}>{children}</div>
+      <div className="sheet-inner" style={{ transform: `scale(${s})`, visibility: pronto ? undefined : 'hidden' }}>{children}</div>
     </div>
   );
 }

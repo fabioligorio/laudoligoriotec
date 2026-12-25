@@ -130,7 +130,7 @@ export default function AssinaturaPad({ onChange, rotulo = 'Assine aqui com o de
         <span className="assin-linha" aria-hidden="true" />
         {vazio && <span className="assin-dica" aria-hidden="true">{rotulo}</span>}
       </div>
-      <button type="button" className="btn ghost assin-limpar" onClick={limpar} disabled={vazio}>Limpar e assinar de novo</button>
+      <button type="button" className="btn assin-limpar" onClick={limpar} disabled={vazio}>Limpar e assinar de novo</button>
     </div>
   );
 }

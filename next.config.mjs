@@ -3,8 +3,8 @@ const csp = [
   "default-src 'self'",
   // Next.js usa scripts e estilos embutidos
   "script-src 'self' 'unsafe-inline'" + (process.env.NODE_ENV === 'development' ? " 'unsafe-eval'" : ''),
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-  "font-src 'self' https://fonts.gstatic.com",
+  "style-src 'self' 'unsafe-inline'",
+  "font-src 'self'",
   // fotos: do próprio sistema, do Vercel Blob e embutidas (QR code e uso local)
   "img-src 'self' data: blob: https://*.public.blob.vercel-storage.com",
   "media-src 'self' blob: https://*.public.blob.vercel-storage.com",

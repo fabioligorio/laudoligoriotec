@@ -25,8 +25,8 @@
   --ok: var(--verde-fundo);
   --warn: #b45309;
   --raio: 14px;
-  --f-ui: "Inter", "Segoe UI", Arial, sans-serif;
-  --f-disp: "Space Grotesk", "Segoe UI", Arial, sans-serif;
+  --f-ui: var(--fonte-ui, "Inter"), "Segoe UI", Arial, sans-serif;
+  --f-disp: var(--fonte-disp, "Space Grotesk"), "Segoe UI", Arial, sans-serif;
   color-scheme: light;
 }
 * { box-sizing: border-box; }
@@ -219,7 +219,7 @@ textarea { resize: vertical; min-height: 64px; line-height: 1.5; field-sizing: c
 .fx { background: #fff; border-radius: 6px; padding: 22px 22px 20px; color: var(--preto); font-size: 11px; line-height: 1.35; box-shadow: 0 2px 4px rgba(11, 15, 13, .06), 0 30px 60px -22px rgba(11, 15, 13, .38); transform: rotate(1.6deg); max-width: 400px; aspect-ratio: 210 / 297; display: flex; flex-direction: column; }
 .fx-sig { margin-top: auto; padding-top: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 26px; text-align: center; font-size: 9.5px; font-weight: 600; }
 .fx-sig i { display: block; border-top: 1px solid var(--preto); margin-bottom: 4px; }
-.fx-assin { display: block; height: 24px; font: 400 21px/24px "Allura", cursive; color: var(--preto); }
+.fx-assin { display: block; height: 24px; font: 400 21px/24px var(--fonte-assin, "Allura"), cursive; color: var(--preto); }
 .fx-topo { display: flex; align-items: center; gap: 10px; padding-bottom: 10px; border-bottom: 2px solid var(--preto); }
 .fx-topo b { font: 700 14px/1.05 var(--f-disp); letter-spacing: -.01em; padding-left: 10px; border-left: 1px solid var(--line); }
 .fx-num { margin-left: auto; text-align: right; font-weight: 600; font-size: 10px; color: var(--verde-fundo); font-variant-numeric: tabular-nums; }
@@ -337,7 +337,7 @@ textarea { resize: vertical; min-height: 64px; line-height: 1.5; field-sizing: c
 .modelo .bloco { background: var(--panel); border: 1px solid var(--line); border-radius: var(--raio); padding: 20px 22px; }
 
 /* ============ Documento (papel sempre branco) ============ */
-.page { width: 794px; min-height: 1123px; background: #fff; color: #0B0F0D; font-family: "Inter", "Segoe UI", Arial, sans-serif; font-size: 13px; padding: 0 40px 26px; position: relative; display: flex; flex-direction: column; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.page { width: 794px; min-height: 1123px; background: #fff; color: #0B0F0D; font-family: var(--fonte-ui, "Inter"), "Segoe UI", Arial, sans-serif; font-size: 13px; padding: 0 40px 26px; position: relative; display: flex; flex-direction: column; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .page * { box-sizing: border-box; }
 .pg-top { height: 30px; position: relative; margin: 0 -40px; }
 .pg-top i { position: absolute; left: 40px; right: 40px; top: 0; height: 7px; background: #0B0F0D; }
@@ -345,14 +345,14 @@ textarea { resize: vertical; min-height: 64px; line-height: 1.5; field-sizing: c
 .hd { display: flex; align-items: center; gap: 14px; padding-bottom: 16px; }
 .hd .lt-logo { flex: none; }
 .hd .vr { width: 1px; align-self: stretch; background: #d6ddd9; margin: 6px 0; }
-.hd h2 { font-family: "Space Grotesk", "Segoe UI", Arial, sans-serif; font-weight: 700; font-size: 21px; line-height: 1.12; letter-spacing: -.015em; color: #0B0F0D; margin: 0; flex: 1; min-width: 0; }
+.hd h2 { font-family: var(--fonte-disp, "Space Grotesk"), "Segoe UI", Arial, sans-serif; font-weight: 700; font-size: 21px; line-height: 1.12; letter-spacing: -.015em; color: #0B0F0D; margin: 0; flex: 1; min-width: 0; }
 .hd h2.one { font-size: 28px; }
 .meta { flex: none; white-space: nowrap; border-left: 1px solid #d6ddd9; padding-left: 12px; display: flex; flex-direction: column; gap: 2px; font-size: 9.5px; font-weight: 600; color: #27302c; text-transform: uppercase; }
 .meta strong { font-size: 13.5px; color: #0A7A43; font-weight: 700; margin-bottom: 8px; }
 .meta strong:last-child { margin-bottom: 0; }
 .qr { flex: none; border: 1px solid #d6ddd9; border-radius: 10px; padding: 6px; width: 100px; text-align: center; font-size: 10.5px; color: #0B0F0D; line-height: 1.15; }
 .qr img { width: 86px; height: 86px; display: block; margin: 0 auto 4px; }
-.sec { display: flex; align-items: center; gap: 9px; font-family: "Space Grotesk", "Segoe UI", Arial, sans-serif; font-weight: 700; font-size: 14px; letter-spacing: -.005em; color: #0B0F0D; text-transform: uppercase; margin: 12px 0 7px; }
+.sec { display: flex; align-items: center; gap: 9px; font-family: var(--fonte-disp, "Space Grotesk"), "Segoe UI", Arial, sans-serif; font-weight: 700; font-size: 14px; letter-spacing: -.005em; color: #0B0F0D; text-transform: uppercase; margin: 12px 0 7px; }
 .page .mk { width: 11px; height: 11px; border-radius: 3px; background: #14E07A; flex: none; display: inline-block; }
 .sec svg { width: 20px; height: 20px; flex: none; }
 .box { border: 1px solid #d6ddd9; border-radius: 10px; padding: 12px 16px; line-height: 1.5; font-size: 13.5px; white-space: pre-wrap; word-break: break-word; }
@@ -382,7 +382,7 @@ table.res td:last-child { text-align: center; }
 .stat.pend .v { color: #B26A00; }
 .stat .v svg { width: 22px; height: 22px; }
 .sig { display: grid; grid-template-columns: 1fr 1fr; gap: 80px; margin-top: auto; padding: 22px 30px 0; text-align: center; font-size: 13.5px; }
-.sig .n { font-family: "Allura", cursive; font-size: 34px; line-height: 1; height: 38px; color: #0B0F0D; }
+.sig .n { font-family: var(--fonte-assin, "Allura"), cursive; font-size: 34px; line-height: 1; height: 38px; color: #0B0F0D; }
 .sig .l { border-top: 1px solid #0B0F0D; padding-top: 6px; }
 .sig small { display: block; color: #0B0F0D; font-weight: 700; font-size: 12.5px; }
 .sig .n .sig-img { display: block; height: 100%; max-width: 100%; margin: 0 auto; object-fit: contain; }
@@ -1572,7 +1572,7 @@ body[data-imprimir="L"] .impressao .folha-O, body[data-imprimir="O"] .impressao 
 .vd-cel-btn-2 { background: #fff; color: var(--preto); border: 1px solid var(--line); }
 .vd-cel-campo { margin: 0 14px; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
 .vd-cel-assin { margin: 0 14px; height: 74px; background: #fff; border: 1px dashed #b8c2bd; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
-.vd-cel-assin span { font: 400 30px/1 "Allura", cursive; color: var(--preto); white-space: nowrap; }
+.vd-cel-assin span { font: 400 30px/1 var(--fonte-assin, "Allura"), cursive; color: var(--preto); white-space: nowrap; }
 .vd-cel-ok { margin: 0 14px; display: flex; align-items: center; gap: 6px; color: var(--verde-fundo); font-weight: 600; }
 .vd-cel-assin { overflow: hidden; }
 
@@ -1914,3 +1914,50 @@ body[data-imprimir="L"] .impressao .folha-O, body[data-imprimir="O"] .impressao 
 .tabela tr.clicavel { cursor: pointer; }
 .ed-excluir { margin-top: 14px; width: 100%; }
 @media (min-width: 761px) { .tabela .c-acoes { width: 1%; white-space: nowrap; } }
+
+/* Página do cliente: aprovação e PIX */
+.cli-pix-espera { margin: 0; padding: 14px 16px; border: 1px dashed var(--line); border-radius: 12px; color: var(--grafite); background: var(--panel); }
+.cli-aprov input:not([type=checkbox]) { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; font: inherit; background: #fff; }
+.cli-aprov input:not([type=checkbox]):focus-visible { outline: 2px solid var(--verde-fundo, #0A7A43); outline-offset: 1px; }
+.assin-limpar { align-self: flex-start; padding: 7px 14px; font-size: 13.5px; }
+
+/* Trabalhos: etapas numa linha (quebram no celular, nada fica escondido) e tipo num seletor */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.chips.chips-etapas { flex-wrap: wrap !important; overflow: visible !important; }
+.tipo-lista select { font: 500 13px var(--f-ui); border: 1px solid var(--line); border-radius: 99px; padding: 7px 30px 7px 13px; background: var(--panel); color: var(--fg-soft); min-height: 34px; }
+@media (max-width: 760px) { .tipo-lista select { width: 100%; min-height: 44px; font-size: 15px; } }
+/* etiquetas de tipo: todas no mesmo estilo */
+.tag-tipo.serv, .tag-tipo.prop { color: var(--verde-fundo); background: var(--soft); }
+/* título do trabalho em até 2 linhas no cartão do celular */
+@media (max-width: 760px) {
+  .tabela td.c-equip { white-space: normal; }
+  .tabela td.c-equip .c-link { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; }
+}
+
+/* Configurações */
+.cfg-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.cfg-item { display: grid; gap: 6px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: inherit; text-decoration: none; }
+.cfg-item b { font: 700 16px var(--f-disp); }
+.cfg-item span { color: var(--grafite); font-size: 14px; line-height: 1.45; }
+.cfg-item:hover, .cfg-item:focus-visible { border-color: var(--preto); }
+.cfg-backup { margin-top: 24px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
+.cfg-backup h3 { margin: 0 0 4px; font: 700 16px var(--f-disp); }
+.cfg-bts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+@media (max-width: 760px) {
+  .menu-baixo > button.menu-novo { gap: 1px; }
+  .menu-baixo > button.menu-novo b { height: 24px !important; width: 44px !important; border-radius: 9px !important; font-size: 21px !important; }
+}
+
+/* Cadastro: respiro entre o logo e o título, mostrar senha */
+.cad-topo { margin-bottom: 28px; }
+.cad-senha-dica { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.cad-ver { background: none; border: 0; padding: 6px 0; color: var(--verde); font: 600 13.5px var(--f-ui); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.cad-depois { margin: 12px 0 0; font-size: 14px; color: var(--cinza-claro); }
+
+/* Vendas no celular: botão fixo "Testar grátis" depois do primeiro bloco */
+.vd-fixo { display: none; }
+@media (max-width: 760px) {
+  .vd-fixo { display: block; position: fixed; left: 16px; right: 16px; bottom: max(14px, env(safe-area-inset-bottom)); z-index: 50; text-align: center; padding: 15px 18px; border-radius: 14px; background: var(--verde); color: var(--preto); font: 700 16px var(--f-ui); text-decoration: none; box-shadow: 0 10px 28px rgba(11,15,13,.35); transform: translateY(140%); transition: transform .25s ease; }
+  .vd-fixo.on { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { .vd-fixo { transition: none; } }

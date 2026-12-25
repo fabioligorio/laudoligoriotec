@@ -176,6 +176,20 @@ const PERGUNTAS = [
 
 export default function Vendas() {
   const [etapa, setEtapa] = useState(0);
+  // celular: botão fixo "Testar grátis" depois que o primeiro botão sai da tela
+  const [fixo, setFixo] = useState(false);
+  useEffect(() => {
+    const alvo = document.querySelector('.vd-btn-g');
+    const fim = document.querySelector('.vd-rodape');
+    if (!alvo) return;
+    let passou = false, noFim = false;
+    const ver = () => setFixo(passou && !noFim);
+    const io = new IntersectionObserver(([e]) => { passou = !e.isIntersecting && e.boundingClientRect.top < 0; ver(); });
+    const io2 = new IntersectionObserver(([e]) => { noFim = e.isIntersecting; ver(); });
+    io.observe(alvo);
+    if (fim) io2.observe(fim);
+    return () => { io.disconnect(); io2.disconnect(); };
+  }, []);
   const percurso = useRef(null);
   const status = useRef(null);
 
@@ -415,6 +429,9 @@ export default function Vendas() {
         </section>
       </main>
 
+      <a href="/cadastro" className={'vd-fixo' + (fixo ? ' on' : '')} aria-hidden={!fixo} tabIndex={fixo ? 0 : -1}>
+        Testar grátis por {DIAS_TESTE} dias
+      </a>
       <footer className="vd-rodape">
         <Logo escuro altura={24} />
         <span>{FORNECEDOR.razao} · CNPJ {FORNECEDOR.cnpj} · {FORNECEDOR.cidade}</span>

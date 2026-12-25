@@ -418,7 +418,7 @@ export default function PropostaEditor({ inicial }) {
                 {armado === 'excluir' ? 'Confirmar exclusão' : 'Excluir'}
               </button>
             )}
-            {!travada && <button className="btn primary" type="button" onClick={() => salvar('Salvo.')} disabled={estado.tipo === 'salvando'}>Salvar</button>}
+            {!travada && <button className="btn" type="button" onClick={() => salvar('Salvo.')} disabled={estado.tipo === 'salvando'}>Salvar</button>}
           </div>
           <div className="prop-previa">
             <FolhasProposta><PropostaDoc p={p} /></FolhasProposta>

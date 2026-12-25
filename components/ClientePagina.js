@@ -338,6 +338,8 @@ export default function ClientePagina({ r: inicial, token, situacao }) {
   const qr = useQR(e.zap, e.site);
   const temPix = !!String(e.pixChave || '').trim();
   const total = totalDoOrcamento(r);
+  // PIX completo só depois da aprovação: antes, o valor ainda pode mudar
+  const esperaAprovar = situacao === 'aguardando' && !r.aprovacao;
   // só links https (o servidor já filtra; aqui é a segunda barreira)
   const videos = (r.videos || [])
     .map((v) => ({ ...v, url: v.tipo === 'foto' ? fotoSegura(v.url) : linkSeguro(v.url) }))
@@ -387,6 +389,7 @@ export default function ClientePagina({ r: inicial, token, situacao }) {
             Aqui {partes.length > 1 ? 'estão' : 'está'} {juntar(partes)} {serv ? <>do serviço <b>{tituloDe(r)}</b>, de</> : <>do seu <b>{r.equip || 'equipamento'}</b>,{soOrc ? ' de' : ' inspecionado em'}</>} {fdate(r.data)}.
           </p>
           <div className="cli-acoes">
+            {esperaAprovar && <a className="btn primary" href="#orcamento">Ver o orçamento e aprovar</a>}
             <a className="btn" href={`/c/${token}/imprimir`} target="_blank" rel="noopener">Baixar PDF</a>
             {nfUrl && (
               <a className="btn" href={nfBaixar} target="_blank" rel="noopener noreferrer">Baixar nota fiscal</a>
@@ -454,8 +457,14 @@ export default function ClientePagina({ r: inicial, token, situacao }) {
                 ? 'Depois de aprovar, pague pelo app do banco: leia o QR Code ou use o PIX copia e cola, que já vem com o valor. Confira o nome do favorecido e envie o comprovante pelo WhatsApp.'
                 : 'Depois de aprovar, pague por PIX com a chave abaixo. Confira o nome do favorecido no app do banco e envie o comprovante pelo WhatsApp.'}
             </p>
-            {aditPend && <p className="cli-pix-dica"><b>Atenção:</b> há um aditivo esperando a sua confirmação. O valor abaixo ainda não inclui ele.</p>}
-            <Pix total={total} e={e} num={num} />
+            {esperaAprovar ? (
+              <p className="cli-pix-espera">O código PIX aparece aqui depois que você aprovar o orçamento.</p>
+            ) : (
+              <>
+                {aditPend && <p className="cli-pix-dica"><b>Atenção:</b> há um aditivo esperando a sua confirmação. O valor abaixo ainda não inclui ele.</p>}
+                <Pix total={total} e={e} num={num} />
+              </>
+            )}
           </section>
         )}
         {vServ.length > 0 && (

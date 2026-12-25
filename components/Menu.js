@@ -26,9 +26,7 @@ const SECOES = [
   { href: '/solicitacoes', nome: 'Visitas', icone: Calendario, fixa: true },
   { href: '/financeiro', nome: 'Financeiro', dono: true },
   { href: '/clientes', nome: 'Clientes' },
-  { href: '/catalogo', nome: 'Catálogo', dono: true },
-  { href: '/empresa', nome: 'Minha empresa', dono: true },
-  { href: '/equipe', nome: 'Equipe', dono: true },
+  { href: '/configuracoes', nome: 'Configurações', dono: true, tambem: ['/catalogo', '/empresa', '/equipe', '/modelo'] },
   { href: '/painel', nome: 'Contas', painel: true },
   { href: '/conta', nome: 'Minha conta', so: 'celular' },
 ];
@@ -129,7 +127,8 @@ function AvisoPlano({ plano, dono, empresa }) {
   if (!plano) return null;
   const { situacao, dias } = plano;
   let texto = '';
-  if (situacao === 'teste') texto = dias <= 1 ? 'Último dia do teste grátis.' : `Teste grátis: faltam ${dias} dias.`;
+  // teste grátis: a faixa só aparece nos últimos 5 dias (antes disso, a situação fica em Minha conta)
+  if (situacao === 'teste' && dias <= 5) texto = dias <= 1 ? 'Último dia do teste grátis.' : `Teste grátis: faltam ${dias} dias.`;
   else if (situacao === 'ativa' && dias != null && dias <= 5) texto = dias <= 1 ? 'A assinatura vence hoje.' : `A assinatura vence em ${dias} dias.`;
   else if (situacao === 'vencida') texto = 'O período terminou. O sistema está só para consulta: dá para ver tudo, mas não criar nem alterar.';
   else if (situacao === 'suspensa') texto = 'Conta suspensa. O sistema está só para consulta.';

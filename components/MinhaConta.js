@@ -1,6 +1,8 @@
 'use client';
 import { useState } from 'react';
 import { Texto } from './Campos';
+import { usePessoa } from './Empresa';
+import { linkAtivar, NOMES_SITUACAO } from '@/lib/plano';
 
 async function enviar(corpo) {
   const res = await fetch('/api/conta', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(corpo) });
@@ -16,6 +18,7 @@ function Aviso({ a }) {
 
 // Minha conta: nome e senha de quem está logado
 export default function MinhaConta({ eu, empresa }) {
+  const plano = usePessoa()?.plano;
   const [nome, setNome] = useState(eu.nome || '');
   const [senhas, setSenhas] = useState({ atual: '', nova: '' });
   const [acesso, setAcesso] = useState({ nome: '', email: '', senha: '' });
@@ -45,6 +48,17 @@ export default function MinhaConta({ eu, empresa }) {
         </div>
       </div>
       <Aviso a={aviso} />
+      {plano && eu.papel === 'dono' && (
+        <section className="bloco conta-plano">
+          <p>
+            <b>Assinatura:</b> {NOMES_SITUACAO[plano.situacao] || plano.situacao}
+            {plano.dias != null && plano.situacao !== 'vencida' && <> · {plano.dias <= 1 ? 'termina hoje' : `faltam ${plano.dias} dias`}</>}
+          </p>
+          <a className="btn" href={linkAtivar(empresa)} target="_blank" rel="noopener noreferrer">
+            {plano.situacao === 'ativa' ? 'Renovar ou tirar dúvida' : 'Ativar assinatura'}
+          </a>
+        </section>
+      )}
 
       {eu.admin ? (
         <section className="bloco">

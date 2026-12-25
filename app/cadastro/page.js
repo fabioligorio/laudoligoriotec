@@ -15,6 +15,7 @@ function mascara(v) {
 }
 
 export default function Cadastro() {
+  const [verSenha, setVerSenha] = useState(false);
   const [f, setF] = useState({ empresa: '', ramo: '', nome: '', zap: '', email: '', senha: '', site: '', aceite: false });
   const [erro, setErro] = useState({ msg: '', campo: '' });
   const [enviando, setEnviando] = useState(false);
@@ -94,8 +95,11 @@ export default function Cadastro() {
         </div>
         {campo('email', 'E-mail', { type: 'email', inputMode: 'email', autoComplete: 'email', 'aria-describedby': 'dica-email' })}
         <p className="dica" id="dica-email">É com ele que você entra no sistema.</p>
-        {campo('senha', 'Senha', { type: 'password', autoComplete: 'new-password', 'aria-describedby': 'dica-senha' })}
-        <p className="dica" id="dica-senha">Pelo menos 8 caracteres.</p>
+        {campo('senha', 'Senha', { type: verSenha ? 'text' : 'password', autoComplete: 'new-password', 'aria-describedby': 'dica-senha' })}
+        <p className="dica cad-senha-dica" id="dica-senha">
+          Pelo menos 8 caracteres.
+          <button type="button" className="cad-ver" onClick={() => setVerSenha((v) => !v)} aria-pressed={verSenha}>{verSenha ? 'Esconder senha' : 'Mostrar senha'}</button>
+        </p>
 
         <div className="cad-robo" aria-hidden="true">
           <label htmlFor="cad-site">Deixe em branco</label>
@@ -118,6 +122,7 @@ export default function Cadastro() {
         <button className="ent-entrar" type="submit" disabled={enviando}>
           {enviando ? 'Criando a sua conta…' : 'Criar conta e começar'}
         </button>
+        <p className="cad-depois">Depois de criar, você entra direto e já pode abrir a primeira ordem de serviço.</p>
         <p className="cad-termos">Os dados que você cadastrar são só seus: cada empresa vê apenas as próprias ordens, clientes e orçamentos.</p>
       </form>
       <p className="ent-credito">Sistema desenvolvido pela <b>LigorioTec</b></p>

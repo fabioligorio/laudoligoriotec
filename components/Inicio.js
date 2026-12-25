@@ -514,7 +514,7 @@ export default function Inicio({ passos, geradoEm, saudacao, dia, atualizado, vi
         {passos && <PrimeirosPassos passos={passos} />}
 
         <div className="ini-acoes">
-          <button className="btn primary ini-novo" type="button" onClick={abrirNovo} aria-keyshortcuts="Alt+N">
+          <button className="btn primary ini-novo so-desktop" type="button" onClick={abrirNovo} aria-keyshortcuts="Alt+N">
             + Novo trabalho<kbd className="atalho" aria-hidden="true">{tecla('N')}</kbd>
           </button>
         </div>

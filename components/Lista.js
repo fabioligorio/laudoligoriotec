@@ -101,7 +101,6 @@ export default function Lista({ inicial, propostas: propsIniciais = [] }) {
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState('');
   const [armado, setArmado] = useState('');
-  const [importando, setImportando] = useState('');
 
   // vindo da página inicial: /laudos?novo=1 abre a escolha do tipo; /laudos?status=rascunho já filtra
   useEffect(() => {
@@ -164,65 +163,12 @@ export default function Lista({ inicial, propostas: propsIniciais = [] }) {
   }
 
   // Lê o arquivo de backup e envia um relatório por vez
-  async function importar(e) {
-    const arquivo = e.target.files?.[0];
-    e.target.value = '';
-    if (!arquivo) return;
-    setErro('');
-    let dados;
-    try {
-      dados = JSON.parse(await arquivo.text());
-    } catch {
-      setErro('Esse arquivo não é um backup válido.');
-      return;
-    }
-    // aceita tanto o arquivo de backup quanto o .data/db.json do computador
-    const lista = Array.isArray(dados.relatorios) ? dados.relatorios : Object.values(dados.relatorios || {});
-    if (!lista.length && !dados.modelo) {
-      setErro('Nenhuma ordem encontrada nesse arquivo.');
-      return;
-    }
-    const enviar = async (corpo) => {
-      const res = await fetch('/api/backup', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(corpo),
-      });
-      const j = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(j.erro || 'Falha ao importar.');
-      return j.resultado;
-    };
-    const cont = { importado: 0, atualizado: 0, 'ja-existe': 0, falha: 0 };
-    try {
-      if (dados.modelo) await enviar({ modelo: dados.modelo });
-      for (let i = 0; i < lista.length; i++) {
-        setImportando(`Importando ${i + 1} de ${lista.length}…`);
-        try {
-          cont[await enviar({ relatorio: lista[i] })]++;
-        } catch {
-          cont.falha++;
-        }
-      }
-    } catch (err) {
-      setErro(err.message);
-    }
-    const partes = [
-      cont.importado && `${cont.importado} importado(s)`,
-      cont.atualizado && `${cont.atualizado} atualizado(s)`,
-      cont['ja-existe'] && `${cont['ja-existe']} já existia(m)`,
-      cont.falha && `${cont.falha} com falha`,
-    ].filter(Boolean);
-    setImportando(`Importação concluída: ${partes.join(', ') || 'nada novo'}. Atualizando a lista…`);
-    setTimeout(() => window.location.reload(), 1500);
-  }
-
   const contagem = (s) => linhas.filter((l) => doTipo(l) && (s === 'todos' ? l.etapa !== 'recusada' : l.etapa === s)).length;
   const recusadas = linhas.filter((l) => l.etapa === 'recusada').length;
 
   return (
     <>
       <Menu />
-      <input id="importar" type="file" accept="application/json,.json" onChange={importar} hidden />
 
 
       <main className="lista" id="conteudo" tabIndex={-1}>
@@ -230,19 +176,8 @@ export default function Lista({ inicial, propostas: propsIniciais = [] }) {
           <div className="lista-titulo">
             <h2>Meus <em>trabalhos</em></h2>
           </div>
-          <div className="lista-acoes">
-            <details className="lista-opcoes">
-              <summary className="btn">Modelo e backup</summary>
-              <div className="menu-itens">
-                <Link href="/modelo">Editar modelo</Link>
-                <a href="/api/backup" download>Baixar backup</a>
-                <label htmlFor="importar">Importar backup</label>
-              </div>
-            </details>
-          </div>
         </div>
         {erro && <p className="estado erro" role="alert">{erro}</p>}
-        {importando && <p className="estado" role="status">{importando}</p>}
 
         {linhas.length === 0 ? (
           <div className="vazio">
@@ -257,18 +192,21 @@ export default function Lista({ inicial, propostas: propsIniciais = [] }) {
           <>
             <div className="filtros">
               <input id="busca" className="busca-lista" type="search" aria-label="Buscar por cliente, equipamento, serviço ou nº" placeholder="Buscar por cliente, equipamento, serviço ou nº" value={busca} onChange={(e) => setBusca(e.target.value)} />
-              <div className="chips" role="group" aria-label="Filtrar por situação">
-                {[...ETAPAS, ...(recusadas ? [['recusada', 'Recusadas']] : [])].map(([k, t]) => (
-                  <button key={k} type="button" aria-pressed={filtro === k} onClick={() => setFiltro(k)}>
+              <div className="chips chips-etapas" role="group" aria-label="Filtrar por etapa">
+                {[...ETAPAS.filter(([k]) => k !== 'todos'), ...(recusadas ? [['recusada', 'Recusadas']] : [])].map(([k, t]) => (
+                  <button key={k} type="button" aria-pressed={filtro === k} onClick={() => setFiltro((f) => (f === k ? 'todos' : k))}>
                     {t} ({contagem(k)})
                   </button>
                 ))}
               </div>
-              <div className="chips" role="group" aria-label="Filtrar por tipo">
-                {[['tudo', 'Tudo'], ['ordens', 'Ordens e orçamentos'], ['propostas', 'Propostas']].map(([k, t]) => (
-                  <button key={k} type="button" aria-pressed={tipo === k} onClick={() => setTipo(k)}>{t}</button>
-                ))}
-              </div>
+              <label className="tipo-lista">
+                <span className="sr-only">Tipo</span>
+                <select value={tipo} onChange={(e) => setTipo(e.target.value)}>
+                  <option value="tudo">Ordens e propostas</option>
+                  <option value="ordens">Só ordens e orçamentos</option>
+                  <option value="propostas">Só propostas</option>
+                </select>
+              </label>
             </div>
             <div className="tabela">
               <table>
