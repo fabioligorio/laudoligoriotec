@@ -50,7 +50,7 @@ export default async function Pagina() {
       { id: 'empresa', feito: !!(emp?.pixChave && (emp?.logo || emp?.documento)), href: '/empresa', titulo: 'Complete os dados da empresa', texto: 'Logo, CNPJ ou CPF e chave PIX: saem no documento e no link do cliente.' },
       { id: 'catalogo', feito: !!cat?.itens?.some((i) => i.valor !== '' && i.valor != null), href: '/catalogo', titulo: 'Coloque os seus preços no Catálogo', texto: 'Os serviços e peças do seu ramo já estão lá. Falta o preço de cada um.' },
       { id: 'ordem', feito: rel.length > 0, href: '/laudos?novo=1', titulo: 'Abra a primeira ordem de serviço', texto: 'Pode ser de teste: um cliente com o seu nome e um equipamento qualquer.' },
-      { id: 'link', feito: rel.some((r) => ['aguardando', 'aprovado', 'concluido'].includes(r.status)), href: '/laudos', titulo: 'Mande o link para você mesmo', texto: 'Mude a ordem para Aguardando autorização e envie pelo WhatsApp para o seu número. Veja o que o cliente vê.' },
+      { id: 'link', feito: rel.some((r) => ['aguardando', 'aprovado', 'concluido'].includes(r.status)), href: '/laudos', titulo: 'Mande o link para você mesmo', texto: 'Na aba Cliente, gere o link e envie pelo WhatsApp para o seu número. Veja o que o cliente vê.' },
     ];
     if (passos.every((p) => p.feito)) passos = null;
   }
@@ -118,7 +118,7 @@ export default async function Pagina() {
   const vencendo = diaISO(agora, 3);
   const comCliente = [
     ...(rel || []).filter((r) => r.status === 'aguardando').map((r) => ({
-      chave: `r${r.id}`, grupo: 1, tipo: `${qual(r)} aguardando autorização`, nome: r.cliente, detalhe: r.equip, href: `/r/${r.id}`,
+      chave: `r${r.id}`, grupo: 1, tipo: `${qual(r)} com o cliente`, nome: r.cliente, detalhe: r.equip, href: `/r/${r.id}`,
       quando: r.enviadoEm || r.atualizadoEm, lembradoEm: r.lembradoEm,
       acao: { tipo: 'laudo', id: r.id, num: r.num, equip: r.equip, servico: r.categoria === 'servico', token: r.linkToken, zap: zapDoLaudo(r) },
     })),

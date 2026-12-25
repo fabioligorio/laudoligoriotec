@@ -35,6 +35,19 @@ const hora = (iso) =>
   iso ? new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
 
 // equipe: só para o dono (lista de quem pode atender a ordem); o técnico não escolhe
+// Rascunho guardado no próprio aparelho: se a internet cair, nada do que foi digitado se perde
+const chaveRascunho = (id) => `ligoriotec:rascunho:${id}`;
+function lerRascunhoLocal(id) {
+  try { return JSON.parse(localStorage.getItem(chaveRascunho(id)) || 'null'); } catch { return null; }
+}
+function guardarRascunhoLocal(r) {
+  try { localStorage.setItem(chaveRascunho(r.id), JSON.stringify({ em: Date.now(), base: r.atualizadoEm || '', r })); } catch {}
+}
+function apagarRascunhoLocal(id) {
+  try { localStorage.removeItem(chaveRascunho(id)); } catch {}
+}
+const semInternet = () => typeof navigator !== 'undefined' && navigator.onLine === false;
+
 export default function Editor({ inicial, equipe = null }) {
   const router = useRouter();
   const [r, setR] = useState(inicial);
@@ -99,6 +112,7 @@ export default function Editor({ inicial, equipe = null }) {
         method: 'PUT',
         body: JSON.stringify({ status, relatorio: rAtual.current, atendeId: typeof rAtual.current.atendeId === 'string' ? rAtual.current.atendeId : undefined }),
       });
+      if (!sujo.current) apagarRascunhoLocal(r.id);
       if (!status) {
         setR((p) => ({ ...p, atualizadoEm: j.atualizadoEm }));
       } else {
@@ -108,17 +122,54 @@ export default function Editor({ inicial, equipe = null }) {
       return true;
     } catch (e) {
       sujo.current = true;
-      setEstado({ tipo: 'erro', msg: e.message });
+      guardarRascunhoLocal(rAtual.current);
+      const offline = semInternet() || /fetch|network|conex/i.test(e.message || '');
+      setEstado({ tipo: offline ? 'offline' : 'erro', msg: offline ? 'Sem internet: guardado neste aparelho. Envio quando voltar.' : e.message });
       return false;
     }
   }
+
+  // Sem internet ou erro no envio: tenta de novo sozinho (a cada 15 s e quando a conexão volta)
+  useEffect(() => {
+    if (estado.tipo !== 'erro' && estado.tipo !== 'offline') return;
+    const tentar = () => { if (sujo.current && !semInternet()) salvar(); };
+    const t = setInterval(tentar, 15000);
+    window.addEventListener('online', tentar);
+    return () => { clearInterval(t); window.removeEventListener('online', tentar); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [estado.tipo]);
+
+  // Trocou de app, atendeu ligação ou bloqueou a tela: guarda e envia na hora
+  useEffect(() => {
+    const ver = () => {
+      if (document.visibilityState === 'hidden' && sujo.current) {
+        guardarRascunhoLocal(rAtual.current);
+        salvar();
+      }
+    };
+    document.addEventListener('visibilitychange', ver);
+    return () => document.removeEventListener('visibilitychange', ver);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Ao abrir: se há um rascunho deste aparelho que não chegou ao servidor, recupera
+  useEffect(() => {
+    const d = lerRascunhoLocal(inicial.id);
+    if (!d?.r) return;
+    if ((d.base || '') !== (inicial.atualizadoEm || '')) { apagarRascunhoLocal(inicial.id); return; } // a ordem mudou em outro lugar
+    sujo.current = true;
+    setR((p) => ({ ...p, ...d.r, id: p.id, status: p.status }));
+    setEstado({ tipo: 'pendente', msg: 'Recuperado o que ficou sem enviar neste aparelho.' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Salva sozinho 1 segundo depois da última alteração
   useEffect(() => {
     // concluído também salva sozinho: o servidor só aceita vídeos e mensagem ao cliente
     if (!sujo.current) return;
+    guardarRascunhoLocal(r);
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => salvar(), 1500);
+    timer.current = setTimeout(() => { if (!semInternet()) salvar(); else setEstado({ tipo: 'offline', msg: 'Sem internet: guardado neste aparelho. Envio quando voltar.' }); }, 1500);
     return () => clearTimeout(timer.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [r]);
@@ -145,16 +196,16 @@ export default function Editor({ inicial, equipe = null }) {
 
   const MSG = {
     rascunho: 'Salvo como rascunho.',
-    aguardando: 'Salvo. Aguardando autorização do cliente.',
+    aguardando: 'Salvo. Agora está com o cliente.',
     aprovado: 'Marcado como aprovado pelo cliente.',
-    concluido: 'Relatório concluído.',
+    concluido: 'Ordem concluída.',
   };
 
   // Troca de situação. Concluir e reabrir pedem um segundo clique.
   function mudarSituacao(s) {
     if (s === r.status) return;
     const precisaConfirmar = s === 'concluido' || r.status === 'concluido';
-    const go = () => salvar(s, r.status === 'concluido' ? 'Relatório reaberto para edição.' : MSG[s]);
+    const go = () => salvar(s, r.status === 'concluido' ? 'Ordem reaberta para edição.' : MSG[s]);
     if (precisaConfirmar) confirmar('st-' + s, go);
     else go();
   }
@@ -172,7 +223,7 @@ export default function Editor({ inicial, equipe = null }) {
         )}
         {blocoPagamento()}
         {blocoAssinatura()}
-        <div className="seg sit" role="group" aria-label="Situação do relatório">
+        <div className="seg sit" role="group" aria-label="Situação da ordem">
           {ORDEM_STATUS.map((s) => (
             <button
               key={s}
@@ -331,23 +382,37 @@ export default function Editor({ inicial, equipe = null }) {
     }
   }
 
+  // Excluir fica aqui dentro (não na lista), com segundo clique para confirmar
+  async function excluir() {
+    try {
+      clearTimeout(timer.current);
+      sujo.current = false;
+      await api(`/api/relatorios/${r.id}`, { method: 'DELETE' });
+      apagarRascunhoLocal(r.id);
+      router.push('/laudos');
+    } catch (e) {
+      setEstado({ tipo: 'erro', msg: e.message });
+    }
+  }
+
   const textoEstado = {
     salvo: estado.msg || (r.atualizadoEm ? `Salvo ${hora(r.atualizadoEm)}` : ''),
-    pendente: 'Alterações não salvas…',
+    pendente: estado.msg || 'Salvando em instantes…',
     salvando: 'Salvando…',
-    erro: estado.msg,
+    offline: estado.msg,
+    erro: estado.msg ? `Não salvou: ${estado.msg} Tentando de novo.` : 'Não salvou. Tentando de novo.',
   }[estado.tipo];
 
   return (
     <>
       <header className="topo no-print">
         <div className="topo-in">
-          <Link href="/laudos" className="marca-link so-desktop" aria-label="Voltar para os relatórios"><Logo escuro altura={30} /></Link>
-          <Link href="/laudos" className="btn ghost">← Relatórios</Link>
+          <Link href="/laudos" className="marca-link so-desktop" aria-label="Voltar para os trabalhos"><Logo escuro altura={30} /></Link>
+          <Link href="/laudos" className="btn ghost">← Trabalhos</Link>
           <strong style={{ fontSize: 15 }}>{numero(r)}{r.cliente ? ` · ${r.cliente}` : ''}</strong>
           <span className={`pill ${r.status}`}>{rotuloStatus(r.status)}</span>
           <span className="sp" />
-          <span className={'estado' + (estado.tipo === 'erro' ? ' erro' : '')} role="status">{textoEstado}</span>
+          <span className={'estado' + (estado.tipo === 'erro' || estado.tipo === 'offline' ? ' erro' : '')} role="status">{textoEstado}</span>
         </div>
       </header>
 
@@ -355,11 +420,11 @@ export default function Editor({ inicial, equipe = null }) {
         <aside className="side no-print">
           {travado ? (
             <p className="aviso">
-              Concluído em {hora(r.concluidoEm)}. Para alterar, escolha <b>Rascunho</b> ou <b>Aguardando autorização</b> no fim do formulário. Para um atendimento parecido, use <b>Duplicar</b>.
+              Concluído em {hora(r.concluidoEm)}. Para alterar, escolha <b>Rascunho</b> ou <b>Com o cliente</b> no fim do formulário. Para um atendimento parecido, use <b>Duplicar</b>.
             </p>
           ) : (
             <p className="aviso">
-              Preencha {soOrc ? 'o orçamento' : serv ? 'a ordem de serviço e o orçamento' : 'o laudo e o orçamento'} e clique em <b>Salvar</b>, no fim do formulário. Depois de mandar ao cliente, marque <b>Aguardando autorização</b>. Quando o serviço terminar, marque <b>Concluído</b>.
+              Preencha {soOrc ? 'o orçamento' : serv ? 'a ordem de serviço e o orçamento' : 'o laudo e o orçamento'}. Ele salva sozinho. Mande o link na aba <b>Cliente</b> e acompanhe a resposta por aqui. Quando o serviço terminar, marque <b>Concluído</b>.
             </p>
           )}
           {r.propostaId && (
@@ -569,7 +634,12 @@ export default function Editor({ inicial, equipe = null }) {
             <fieldset className="fim">
               <legend>Situação e salvamento</legend>
               {acoes('form')}
-              <p className={'estado' + (estado.tipo === 'erro' ? ' erro' : '')}>{textoEstado}</p>
+              <p className={'estado' + (estado.tipo === 'erro' || estado.tipo === 'offline' ? ' erro' : '')}>{textoEstado}</p>
+              {!travado && (
+                <button className="btn warn ed-excluir" type="button" onClick={() => confirmar('excluir', excluir)}>
+                  {armado === 'excluir' ? 'Toque de novo para excluir de vez' : 'Excluir esta ordem'}
+                </button>
+              )}
             </fieldset>
           </div>
         </aside>

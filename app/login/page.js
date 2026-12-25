@@ -7,6 +7,8 @@ const ZAP_COMERCIAL = '5541936186432';
 const ZAP_VISIVEL = '(41) 93618-6432';
 const MSG_TESTE = 'Olá! Conheci o sistema de ordens de serviço da LigorioTec e quero fazer um teste.';
 const linkTeste = `https://wa.me/${ZAP_COMERCIAL}?text=${encodeURIComponent(MSG_TESTE)}`;
+// Enquanto não há e-mail automático, a nova senha é combinada pelo suporte
+const linkEsqueci = (email) => `https://wa.me/${ZAP_COMERCIAL}?text=${encodeURIComponent(`Olá! Esqueci a senha do sistema de ordens de serviço${email.trim() ? ` (e-mail ${email.trim()})` : ''}. Pode me ajudar?`)}`;
 
 // Balão de conversa, no mesmo traço dos ícones do sistema
 const Conversa = () => (
@@ -157,7 +159,11 @@ export default function Login() {
           <button className="ent-entrar" type="submit" disabled={enviando}>
             {enviando ? 'Entrando…' : 'Entrar'}
           </button>
+          <p className="ent-esqueci">
+            <a href={linkEsqueci(email)} target="_blank" rel="noopener noreferrer">Esqueci minha senha</a>
+          </p>
           <p className="ent-novo">Ainda não tem conta? <a href="/cadastro">Criar conta grátis</a></p>
+          <p className="ent-novo ent-so-movel"><a href="/conheca">Conhecer o sistema</a></p>
         </form>
         <p className="ent-credito">
           Sistema desenvolvido pela <b>LigorioTec</b>

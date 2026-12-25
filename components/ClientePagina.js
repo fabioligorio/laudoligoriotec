@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { Laudo, Orcamento, Escala, useQR } from './Documento';
+import { LaudoCelular, OrcamentoCelular } from './DocCelular';
 import { MarcaEmpresa, useEmpresa } from './Empresa';
 import { CreditoSistema } from './Credito';
 import { ajustarFolhas } from '@/lib/impressao';
@@ -424,13 +425,15 @@ export default function ClientePagina({ r: inicial, token, situacao }) {
         {!soOrc && (
           <section id="laudo" className="cli-sec folha-L">
             <h2><span className="mk" />{serv ? 'Ordem de serviço' : 'Laudo técnico'}</h2>
-            <Escala><Laudo r={r} qr={qr} /></Escala>
+            <div className="so-folha"><Escala><Laudo r={r} qr={qr} /></Escala></div>
+            <div className="so-celular-doc"><LaudoCelular r={r} /></div>
           </section>
         )}
 
         <section id="orcamento" className="cli-sec folha-O">
           <h2><span className="mk" />Orçamento</h2>
-          <Escala><Orcamento r={r} qr={qr} /></Escala>
+          <div className="so-folha"><Escala><Orcamento r={r} qr={qr} /></Escala></div>
+          <div className="so-celular-doc"><OrcamentoCelular r={r} /></div>
           {situacao ? (
             <AprovarOrcamento r={r} token={token} situacao={situacao} num={num} total={totalOriginal(r)} wa={wa} msgAprovar={msgAprovar}
               onAprovado={(j) => setR((x) => ({ ...x, aprovacao: j.aprovacao, assinatura: j.assinatura || x.assinatura }))} />

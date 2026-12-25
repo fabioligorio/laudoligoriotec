@@ -138,6 +138,16 @@ export default function PropostaEditor({ inicial }) {
     }
   }
 
+  // Excluir fica aqui dentro (não na lista), com segundo clique para confirmar
+  async function excluir() {
+    try {
+      await api(`/api/propostas/${p.id}`, { method: 'DELETE' });
+      window.location.href = '/laudos';
+    } catch (e) {
+      setEstado({ tipo: 'erro', msg: e.message });
+    }
+  }
+
   async function copiar() {
     try { await navigator.clipboard.writeText(link); setCopiado(true); setTimeout(() => setCopiado(false), 2500); }
     catch { setEstado({ tipo: 'erro', msg: `Não deu para copiar. O link é ${link}` }); }
@@ -403,6 +413,11 @@ export default function PropostaEditor({ inicial }) {
             <button className="btn primary" type="button" onClick={() => window.print()}>Salvar PDF / Imprimir</button>
             <span className="sp" />
             <button className="btn" type="button" onClick={duplicar}>Duplicar</button>
+            {!travada && (
+              <button className="btn warn" type="button" onClick={() => confirmar('excluir', excluir)}>
+                {armado === 'excluir' ? 'Confirmar exclusão' : 'Excluir'}
+              </button>
+            )}
             {!travada && <button className="btn primary" type="button" onClick={() => salvar('Salvo.')} disabled={estado.tipo === 'salvando'}>Salvar</button>}
           </div>
           <div className="prop-previa">

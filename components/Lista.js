@@ -69,7 +69,7 @@ const DO_STATUS = { rascunho: 'fazer', aguardando: 'cliente', aprovado: 'execuca
 
 function linhaOS(r) {
   const etapa = ETAPA_OS[r.status] || 'fazer';
-  let sit = { rascunho: 'Rascunho', aguardando: 'Esperando aprovação', aprovado: 'Aprovado: executar', concluido: 'Concluído' }[r.status] || 'Rascunho';
+  let sit = { rascunho: 'Rascunho', aguardando: 'Com o cliente', aprovado: 'Aprovado: executar', concluido: 'Concluído' }[r.status] || 'Rascunho';
   let pill = r.status;
   if (r.status === 'concluido' && !r.pagamento) { sit = 'Concluído · a receber'; pill = 'aguardando'; }
   if (r.status === 'concluido' && r.pagamento) sit = 'Concluído e pago';
@@ -82,7 +82,7 @@ function linhaOS(r) {
 }
 function linhaProposta(p) {
   const etapa = ETAPA_PROP[p.status] || 'fazer';
-  const sit = { rascunho: 'Rascunho', enviada: 'Esperando o aceite', aprovada: 'Aceita: gerar ordem', recusada: 'Recusada' }[p.status] || 'Rascunho';
+  const sit = { rascunho: 'Rascunho', enviada: 'Com o cliente', aprovada: 'Aceita: gerar ordem', recusada: 'Recusada' }[p.status] || 'Rascunho';
   const pill = { rascunho: 'rascunho', enviada: 'aguardando', aprovada: 'aprovado', recusada: 'cancelada' }[p.status] || 'rascunho';
   return {
     chave: 'p' + p.id, id: p.id, kind: 'proposta', etapa, sit, pill, tipo: 'Proposta', num: p.num, cliente: p.cliente, titulo: p.titulo,
@@ -179,7 +179,7 @@ export default function Lista({ inicial, propostas: propsIniciais = [] }) {
     // aceita tanto o arquivo de backup quanto o .data/db.json do computador
     const lista = Array.isArray(dados.relatorios) ? dados.relatorios : Object.values(dados.relatorios || {});
     if (!lista.length && !dados.modelo) {
-      setErro('Nenhum relatório encontrado nesse arquivo.');
+      setErro('Nenhuma ordem encontrada nesse arquivo.');
       return;
     }
     const enviar = async (corpo) => {
@@ -256,6 +256,7 @@ export default function Lista({ inicial, propostas: propsIniciais = [] }) {
         ) : (
           <>
             <div className="filtros">
+              <input id="busca" className="busca-lista" type="search" aria-label="Buscar por cliente, equipamento, serviço ou nº" placeholder="Buscar por cliente, equipamento, serviço ou nº" value={busca} onChange={(e) => setBusca(e.target.value)} />
               <div className="chips" role="group" aria-label="Filtrar por situação">
                 {[...ETAPAS, ...(recusadas ? [['recusada', 'Recusadas']] : [])].map(([k, t]) => (
                   <button key={k} type="button" aria-pressed={filtro === k} onClick={() => setFiltro(k)}>
@@ -268,7 +269,6 @@ export default function Lista({ inicial, propostas: propsIniciais = [] }) {
                   <button key={k} type="button" aria-pressed={tipo === k} onClick={() => setTipo(k)}>{t}</button>
                 ))}
               </div>
-              <input id="busca" type="search" aria-label="Buscar por cliente, equipamento, serviço ou nº" placeholder="Buscar por cliente, equipamento, serviço ou nº" value={busca} onChange={(e) => setBusca(e.target.value)} />
             </div>
             <div className="tabela">
               <table>
@@ -277,7 +277,7 @@ export default function Lista({ inicial, propostas: propsIniciais = [] }) {
                 </thead>
                 <tbody>
                   {visiveis.map((l) => (
-                    <tr key={l.chave} className="linha">
+                    <tr key={l.chave} className="linha clicavel" onClick={(e) => { if (!e.target.closest('a,button')) router.push(l.href); }}>
                       <td className="num c-num" data-rotulo="Nº">{l.num}</td>
                       <td className="cli c-cli" data-rotulo="Cliente">{l.cliente || <em style={{ color: 'var(--muted)' }}>sem nome</em>}</td>
                       <td className="c-equip" data-rotulo="Trabalho">
@@ -291,12 +291,7 @@ export default function Lista({ inicial, propostas: propsIniciais = [] }) {
                       <td className="c-acoes">
                         <div className="acoes">
                           <Link className="btn" href={l.href}>Abrir</Link>
-                          {l.pdf && <a className="btn" href={l.pdf} target="_blank" rel="noopener" title="Abre pronto para salvar em PDF">PDF</a>}
-                          {l.excluir && (
-                            <button className="btn warn" type="button" onClick={() => excluir(l)}>
-                              {armado === l.chave ? 'Confirmar' : 'Excluir'}
-                            </button>
-                          )}
+                          {l.pdf && <a className="btn" href={l.pdf} target="_blank" rel="noopener" title="Abre pronto para salvar em PDF" onClick={(e) => e.stopPropagation()}>PDF</a>}
                         </div>
                       </td>
                     </tr>

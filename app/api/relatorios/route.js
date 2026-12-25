@@ -27,7 +27,7 @@ async function _POST(req) {
       r = relatorioExemplo();
     } else if (body.duplicarDe) {
       const origem = await lerRelatorio(body.duplicarDe);
-      if (!origem) return NextResponse.json({ erro: 'Relatório de origem não encontrado.' }, { status: 404 });
+      if (!origem) return NextResponse.json({ erro: 'Ordem de origem não encontrada.' }, { status: 404 });
       const agora = new Date().toISOString();
       r = {
         ...structuredClone(origem),
@@ -79,7 +79,7 @@ async function _POST(req) {
     return NextResponse.json(r, { status: 201 });
   } catch (e) {
     if (e?.status === 402) throw e; // conta bloqueada: resposta clara (tratarErros)
-    return NextResponse.json({ erro: e.message || 'Não foi possível criar o relatório.' }, { status: 500 });
+    return NextResponse.json({ erro: e.message || 'Não foi possível criar a ordem.' }, { status: 500 });
   }
 }
 

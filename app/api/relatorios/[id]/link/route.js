@@ -17,7 +17,7 @@ async function _POST(req, { params }) {
   if (negado) return negado;
   if (!/^[\w-]{8,64}$/.test(params.id || '')) return NextResponse.json({ erro: 'Id inválido.' }, { status: 400 });
   const r = await lerRelatorio(params.id);
-  if (!r) return NextResponse.json({ erro: 'Relatório não encontrado.' }, { status: 404 });
+  if (!r) return NextResponse.json({ erro: 'Ordem não encontrada.' }, { status: 404 });
   const { acao = 'gerar' } = await req.json().catch(() => ({}));
   const atual = r.compartilhar || null;
   let comp = atual;

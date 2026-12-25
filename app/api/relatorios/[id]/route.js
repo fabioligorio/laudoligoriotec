@@ -25,7 +25,7 @@ async function _GET(_req, { params }) {
   if (negado) return negado;
   if (!idValido(params.id)) return NextResponse.json({ erro: 'Id inválido.' }, { status: 400 });
   const r = await lerRelatorio(params.id);
-  if (!r) return NextResponse.json({ erro: 'Relatório não encontrado.' }, { status: 404 });
+  if (!r) return NextResponse.json({ erro: 'Ordem não encontrada.' }, { status: 404 });
   return NextResponse.json(r);
 }
 
@@ -39,7 +39,7 @@ async function _PUT(req, { params }) {
   if (negado) return negado;
   if (!idValido(params.id)) return NextResponse.json({ erro: 'Id inválido.' }, { status: 400 });
   const atual = await lerRelatorio(params.id);
-  if (!atual) return NextResponse.json({ erro: 'Relatório não encontrado.' }, { status: 404 });
+  if (!atual) return NextResponse.json({ erro: 'Ordem não encontrada.' }, { status: 404 });
 
   const corpo = await req.json().catch(() => ({}));
   const relatorio = corpo?.relatorio && typeof corpo.relatorio === 'object' ? corpo.relatorio : {};
@@ -52,7 +52,7 @@ async function _PUT(req, { params }) {
 
   if (atual.status === 'concluido') {
     if (status === 'concluido') {
-      return NextResponse.json({ erro: 'Este relatório já foi concluído.' }, { status: 409 });
+      return NextResponse.json({ erro: 'Esta ordem já foi concluída.' }, { status: 409 });
     }
     if (!status) {
       // Concluído continua travado, mas fotos/vídeos e a nota fiscal podem mudar
@@ -146,7 +146,7 @@ async function _DELETE(_req, { params }) {
   const atual = await lerRelatorio(params.id);
   if (!atual) return NextResponse.json({ ok: true });
   if (atual.status === 'concluido') {
-    return NextResponse.json({ erro: 'Relatórios concluídos não podem ser excluídos.' }, { status: 409 });
+    return NextResponse.json({ erro: 'Ordens concluídas não podem ser excluídas.' }, { status: 409 });
   }
   await excluirRelatorio(params.id);
   return NextResponse.json({ ok: true });

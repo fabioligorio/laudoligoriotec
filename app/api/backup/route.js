@@ -88,7 +88,7 @@ async function _POST(req) {
 
     const r = body.relatorio;
     if (!r || typeof r !== 'object' || !/^[\w-]{8,64}$/.test(r.id || '')) {
-      return NextResponse.json({ erro: 'Relatório inválido no arquivo.' }, { status: 400 });
+      return NextResponse.json({ erro: 'Ordem inválida no arquivo.' }, { status: 400 });
     }
     const existente = await lerRelatorio(r.id);
     if (existente && String(existente.atualizadoEm) >= String(r.atualizadoEm)) {

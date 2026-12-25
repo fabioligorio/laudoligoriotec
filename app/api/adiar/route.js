@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 
 const idValido = (id) => /^[\w-]{8,64}$/.test(id || '');
 const FONTES = {
-  laudo: { ler: lerRelatorio, gravar: gravarRelatorio, nome: 'Relatório' },
+  laudo: { ler: lerRelatorio, gravar: gravarRelatorio, nome: 'Ordem' },
   proposta: { ler: lerProposta, gravar: gravarProposta, nome: 'Proposta' },
 };
 

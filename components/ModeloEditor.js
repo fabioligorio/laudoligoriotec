@@ -52,16 +52,16 @@ export default function ModeloEditor({ inicial }) {
     const j = await res.json().catch(() => ({}));
     if (!res.ok) { setEstado({ tipo: 'erro', msg: j.erro || 'Não foi possível salvar.' }); return; }
     setM(j);
-    setEstado({ tipo: 'ok', msg: 'Modelo salvo. Vale para os próximos relatórios.' });
+    setEstado({ tipo: 'ok', msg: 'Modelo salvo. Vale para as próximas ordens.' });
   }
 
   return (
     <>
       <header className="topo">
         <div className="topo-in">
-          <Link href="/laudos" className="marca-link so-desktop" aria-label="Voltar para os relatórios"><Logo escuro altura={30} /></Link>
+          <Link href="/laudos" className="marca-link so-desktop" aria-label="Voltar para os trabalhos"><Logo escuro altura={30} /></Link>
           <span className="titulo">Textos padrão<b>Modelo</b></span>
-          <Link href="/laudos" className="btn ghost">← Relatórios</Link>
+          <Link href="/laudos" className="btn ghost">← Trabalhos</Link>
           <span className="sp" />
           <span className={'estado' + (estado.tipo === 'erro' ? ' erro' : '')} role="status">{estado.msg}</span>
           <button className="btn primary" type="button" onClick={salvar} disabled={estado.tipo === 'salvando'}>Salvar modelo</button>
@@ -70,7 +70,7 @@ export default function ModeloEditor({ inicial }) {
 
       <div className="modelo">
         <p className="hint" style={{ fontSize: 14 }}>
-          Técnico, desenho e títulos entram sozinhos em todo relatório novo. Os outros textos só entram quando você clica em Preencher com o modelo dentro do relatório. Relatórios que já existem não mudam.
+          Técnico, desenho e títulos entram sozinhos em toda ordem nova. Os outros textos só entram quando você clica em Preencher com o modelo dentro da ordem. Ordens que já existem não mudam.
         </p>
 
         <section className="bloco">
@@ -116,7 +116,7 @@ export default function ModeloEditor({ inicial }) {
           <fieldset>
             <legend>Laudo</legend>
             <Area id="m-proc" rotulo="Procedimentos executados" dica="um por linha" linhas={5} valor={m.proc} onChange={(v) => set('proc', v)} />
-            <Area id="m-ensaios" rotulo="Ensaios da tabela de resultados" dica="um por linha; o resultado é preenchido em cada relatório" linhas={6} valor={m.ensaios} onChange={(v) => set('ensaios', v)} />
+            <Area id="m-ensaios" rotulo="Ensaios da tabela de resultados" dica="um por linha; o resultado é preenchido em cada ordem" linhas={6} valor={m.ensaios} onChange={(v) => set('ensaios', v)} />
           </fieldset>
         </section>
 

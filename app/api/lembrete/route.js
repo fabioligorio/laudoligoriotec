@@ -9,7 +9,7 @@ const idValido = (id) => /^[\w-]{8,64}$/.test(id || '');
 
 // Laudo aguardando ou proposta enviada: os dois únicos itens que podem ser lembrados
 const FONTES = {
-  laudo: { ler: lerRelatorio, gravar: gravarRelatorio, status: 'aguardando', nome: 'Relatório', fora: 'Este orçamento não está aguardando o cliente.' },
+  laudo: { ler: lerRelatorio, gravar: gravarRelatorio, status: 'aguardando', nome: 'Ordem', fora: 'Este orçamento não está aguardando o cliente.' },
   proposta: { ler: lerProposta, gravar: gravarProposta, status: 'enviada', nome: 'Proposta', fora: 'Esta proposta não está com o cliente.' },
 };
 
