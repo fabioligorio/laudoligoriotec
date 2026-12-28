@@ -26,7 +26,7 @@ const SECOES = [
   { href: '/solicitacoes', nome: 'Visitas', icone: Calendario, fixa: true, tambem: ['/agenda'] },
   { href: '/financeiro', nome: 'Financeiro', dono: true, tambem: ['/relatorios'] },
   { href: '/clientes', nome: 'Clientes' },
-  { href: '/configuracoes', nome: 'Configurações', dono: true, tambem: ['/catalogo', '/empresa', '/equipe', '/modelo'] },
+  { href: '/configuracoes', nome: 'Configurações', dono: true, tambem: ['/catalogo', '/empresa', '/equipe', '/modelo', '/cobranca'] },
   { href: '/painel', nome: 'Contas', painel: true },
   { href: '/conta', nome: 'Minha conta', so: 'celular' },
 ];

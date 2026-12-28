@@ -1,5 +1,5 @@
 import ClientePagina from '@/components/ClientePagina';
-import { relatorioPorToken } from '@/lib/store';
+import { relatorioPorToken, lerCobranca } from '@/lib/store';
 import { MarcaEmpresa, EmpresaProvider } from '@/components/Empresa';
 import { empresaDoLink } from '@/lib/empresaServidor';
 import { linkZap, zapVisivel } from '@/lib/empresa';
@@ -37,5 +37,6 @@ export default async function PaginaCliente({ params }) {
       </main>
     );
   }
-  return <EmpresaProvider valor={e}><ClientePagina r={paraCliente(r)} token={params.token} situacao={r.status} pago={!!r.pagamento?.em} /></EmpresaProvider>;
+  const online = !!(await lerCobranca(r.conta).catch(() => null))?.ativo;
+  return <EmpresaProvider valor={e}><ClientePagina r={paraCliente(r)} token={params.token} situacao={r.status} pago={!!r.pagamento?.em} online={online} /></EmpresaProvider>;
 }

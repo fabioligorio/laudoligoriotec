@@ -2178,3 +2178,11 @@ label.com-voz textarea { padding-bottom: 40px; }
 .ed-historico ol { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; max-height: 220px; overflow: auto; }
 .ed-historico time { color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 4px; }
 .novo-op.venda { border-left-color: #2f6fd6; }
+.cob-form { display: grid; gap: 12px; max-width: 560px; margin-top: 10px; }
+.cob-form label { display: grid; gap: 4px; font-weight: 600; }
+.cob-passos { margin: 0; padding-left: 20px; display: grid; gap: 4px; line-height: 1.45; }
+.cli-online { display: grid; gap: 8px; border: 1px solid #9fd9b9; background: #f3fbf6; border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+.cli-online b { font-size: 16px; }
+.cli-online label { display: grid; gap: 4px; font-weight: 600; }
+.cli-online input { min-height: 46px; }
+.cli-online-ou { text-align: center; color: var(--muted); font-size: 13px; margin: 6px 0 10px; }

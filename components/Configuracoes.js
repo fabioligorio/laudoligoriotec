@@ -7,7 +7,9 @@ const ITENS = [
   { href: '/empresa', tit: 'Minha empresa', txt: 'Nome, logo, CNPJ, endereço, WhatsApp e chave PIX que saem nos documentos.' },
   { href: '/equipe', tit: 'Equipe', txt: 'Técnicos que usam o sistema com você e o que cada um pode fazer.' },
   { href: '/catalogo', tit: 'Catálogo', txt: 'Serviços, peças e materiais com os seus preços, para montar o orçamento.' },
-  { href: '/modelo', tit: 'Textos do modelo', txt: 'Procedimentos, ensaios, garantia e pagamento que entram em cada ordem nova.' },
+  { href: '/modelo', tit: 'Textos do modelo', txt: 'Procedimentos, ensaios, garantia, pagamento e checklists que entram em cada ordem nova.' },
+  { href: '/cobranca', tit: 'Cobrança automática', txt: 'Cliente paga por PIX, cartão ou boleto e a ordem é marcada como paga sozinha (Asaas).' },
+  { href: '/relatorios', tit: 'Relatórios', txt: 'Faturamento, ticket médio, orçamentos aprovados e resultado por técnico.' },
 ];
 
 export default function Configuracoes() {

@@ -237,6 +237,35 @@ function AprovarOrcamento({ r, token, situacao, num, total, wa, msgAprovar, onAp
   );
 }
 
+// Pagar online (Asaas): PIX, cartão ou boleto, com baixa automática. O banco pede o CPF ou CNPJ de quem paga.
+function PagarOnline({ token, qual, valor }) {
+  const [doc, setDoc] = useState('');
+  const [estado, setEstado] = useState({ ocupado: false, erro: '' });
+  async function pagar(e) {
+    e.preventDefault();
+    setEstado({ ocupado: true, erro: '' });
+    try {
+      const res = await fetch('/api/orcamento/cobrar', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token, qual, documento: doc }) });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok || !j.url) throw new Error(j.erro || 'Não deu para abrir o pagamento.');
+      window.location.href = j.url;
+    } catch (err) {
+      setEstado({ ocupado: false, erro: err.message });
+    }
+  }
+  return (
+    <form className="cli-online" onSubmit={pagar} noValidate>
+      <b>Pagar online: R$ {brl(valor)}</b>
+      <span>PIX, cartão de crédito ou boleto. A confirmação chega para a gente na hora.</span>
+      <label>CPF ou CNPJ de quem paga
+        <input type="text" inputMode="numeric" autoComplete="off" value={doc} onChange={(e) => setDoc(e.target.value.replace(/[^\d./-]/g, '').slice(0, 18))} placeholder="000.000.000-00" />
+      </label>
+      {estado.erro && <p className="estado erro" role="alert">{estado.erro}</p>}
+      <button type="submit" className="btn primary" disabled={estado.ocupado || doc.replace(/\D/g, '').length < 11}>{estado.ocupado ? 'Abrindo…' : 'Ir para o pagamento'}</button>
+    </form>
+  );
+}
+
 // Em que pé está o serviço: o cliente vê sem precisar perguntar
 const ETAPAS_CLI = ['Orçamento', 'Aprovado', 'Serviço feito', 'Pago'];
 function Andamento({ situacao, pago }) {
@@ -416,7 +445,7 @@ function Aditivos({ r, token, num, wa, onMudou }) {
   );
 }
 
-export default function ClientePagina({ r: inicial, token, situacao, pago = false }) {
+export default function ClientePagina({ r: inicial, token, situacao, pago = false, online = false }) {
   // depois de aprovar, a folha mostra a aprovação e a assinatura sem recarregar
   const [r, setR] = useState(inicial);
   const e = useEmpresa();
@@ -500,7 +529,7 @@ export default function ClientePagina({ r: inicial, token, situacao, pago = fals
             {temAditivos && <a href="#aditivo" className={aditPend ? 'alerta' : ''}>Aditivo</a>}
             {vServ.length > 0 && <a href="#videos-servico">Serviço realizado</a>}
             {vSug.length > 0 && <a href="#sugestoes" className="alerta">Sugestões de melhoria</a>}
-            {temPix && <a href="#pagamento">Pagamento (PIX)</a>}
+            {(temPix || online) && <a href="#pagamento">Pagamento</a>}
             {nfUrl && <a href="#nota-fiscal">Nota fiscal</a>}
             {situacao === 'concluido' && (r.garantiaAte || r.manutencaoEm || linkSeguro(e.avaliacao)) && <a href="#depois">{r.garantiaAte ? 'Garantia' : 'Depois do serviço'}</a>}
           </nav>
@@ -537,7 +566,7 @@ export default function ClientePagina({ r: inicial, token, situacao, pago = fals
 
         <Aditivos r={r} token={token} num={num} wa={wa} onMudou={(aditivos) => setR((x) => ({ ...x, aditivos }))} />
 
-        {temPix && (
+        {(temPix || online) && (
           <section id="pagamento" className="cli-sec">
             <h2><span className="mk" />Pagamento</h2>
             <p className="cli-pix-dica">
@@ -552,13 +581,15 @@ export default function ClientePagina({ r: inicial, token, situacao, pago = fals
             ) : pctSinal(r) > 0 && !r.sinalPago?.em ? (
               <>
                 <div className="cli-sinal"><b>Sinal para começar o serviço: R$ {brl(valorSinal(r))}</b><span>{pctSinal(r)}% do total de R$ {brl(total)}. O restante, R$ {brl(Math.max(0, total - valorSinal(r)))}, fica para o fim do serviço.</span></div>
-                <Pix total={valorSinal(r)} e={e} num={`${num}-SINAL`} />
+                {online && situacao === 'aprovado' && valorSinal(r) >= 5 && <><PagarOnline token={token} qual="sinal" valor={valorSinal(r)} />{temPix && <p className="cli-online-ou">ou pague pelo PIX da chave abaixo e mande o comprovante</p>}</>}
+                {temPix && <Pix total={valorSinal(r)} e={e} num={`${num}-SINAL`} />}
               </>
             ) : (
               <>
                 {r.sinalPago?.em && <p className="cli-pix-dica"><b>Sinal de R$ {brl(r.sinalPago.valor)} recebido.</b> Abaixo está o valor que falta.</p>}
                 {aditPend && <p className="cli-pix-dica"><b>Atenção:</b> há um aditivo esperando a sua confirmação. O valor abaixo ainda não inclui ele.</p>}
-                <Pix total={restante(r)} e={e} num={num} />
+                {online && ['aprovado', 'concluido'].includes(situacao) && restante(r) >= 5 && <><PagarOnline token={token} qual="total" valor={restante(r)} />{temPix && <p className="cli-online-ou">ou pague pelo PIX da chave abaixo e mande o comprovante</p>}</>}
+                {temPix && <Pix total={restante(r)} e={e} num={num} />}
               </>
             )}
           </section>
