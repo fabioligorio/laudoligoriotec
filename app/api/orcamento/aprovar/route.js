@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { relatorioPorToken, gravarRelatorio, contarTentativa } from '@/lib/store';
-import { totalDoOrcamento } from '@/lib/format';
+import { totalDoOrcamento, opcionaisDe } from '@/lib/format';
 import { assinaturaLimpa } from '@/lib/seguranca';
 
 export const dynamic = 'force-dynamic';
@@ -18,7 +18,7 @@ export async function POST(req) {
   const n = await contarTentativa(`orcamento-aprovar:${ip}`, 3600).catch(() => 0);
   if (n > 20) return NextResponse.json({ erro: 'Muitas tentativas. Fale com a gente pelo WhatsApp.' }, { status: 429 });
 
-  const { token, nome, assinatura: img } = await req.json().catch(() => ({}));
+  const { token, nome, assinatura: img, opcionais } = await req.json().catch(() => ({}));
   const r = await relatorioPorToken(String(token || ''));
   if (!r) return NextResponse.json({ erro: 'Link inválido.' }, { status: 404 });
   const quem = String(nome || '').replace(/\s+/g, ' ').trim().slice(0, 120);
@@ -36,17 +36,23 @@ export async function POST(req) {
   const assin = img ? assinaturaLimpa(img, quem) : null;
   if (img && !assin) return NextResponse.json({ erro: 'Não foi possível ler a assinatura. Limpe o quadro e assine de novo.' }, { status: 400 });
 
+  // itens opcionais que o cliente marcou (só índices que existem)
+  const validos = opcionaisDe(r).map((o) => o.i);
+  const opcEscolha = [...new Set((Array.isArray(opcionais) ? opcionais : []).map(Number))].filter((i) => validos.includes(i));
+  const comEscolha = { ...r, opcEscolha };
+
   const agora = new Date().toISOString();
   // fica registrado quem aprovou, quando, de onde e qual valor estava no orçamento
   const aprovacao = {
     nome: quem, em: agora, ip, navegador: String(req.headers.get('user-agent') || '').slice(0, 200),
-    valor: totalDoOrcamento(r), pelo: 'link',
+    valor: totalDoOrcamento(comEscolha), pelo: 'link', opcionais: opcEscolha.length,
   };
   const { conta, ...doc } = r;
   const assinatura = assin ? { ...assin, em: agora, onde: 'link' } : doc.assinatura || null;
-  await gravarRelatorio({ ...doc, status: 'aprovado', aprovacao, assinatura, atualizadoEm: agora }, conta);
+  await gravarRelatorio({ ...doc, opcEscolha, status: 'aprovado', aprovacao, assinatura, atualizadoEm: agora }, conta);
   return NextResponse.json({
     aprovacao: { nome: quem, em: agora },
+    opcEscolha,
     assinatura: assinatura ? { img: assinatura.img, nome: assinatura.nome, em: assinatura.em } : null,
   });
 }

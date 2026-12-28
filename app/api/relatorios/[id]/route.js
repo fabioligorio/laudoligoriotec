@@ -14,8 +14,8 @@ const idValido = (id) => /^[\w-]{8,64}$/.test(id || '');
 const EDITAVEIS = [
   'tipo', 'categoria', 'servico', 'local', 'cliente', 'data', 'num', 'equip', 'comp', 'alim', 'icone', 'eqPhoto',
   'tecnico', 'site', 'zap', 'recl', 'proc', 'res', 'diag', 'concl', 'resultado',
-  'tDef', 'defPhotos', 'tNew', 'pecas', 'pecaItem', 'itens',
-  'gar', 'garObs', 'pag', 'prazo',
+  'tDef', 'defPhotos', 'tNew', 'pecas', 'pecaItem', 'itens', 'opcionais',
+  'gar', 'garObs', 'garDias', 'manutMeses', 'serie', 'pag', 'prazo',
   'videos', 'msgCliente', 'notaFiscal',
 ];
 
@@ -56,13 +56,13 @@ async function _PUT(req, { params }) {
     }
     if (!status) {
       // Concluído continua travado, mas fotos/vídeos e a nota fiscal podem mudar
-      Object.assign(r, limparRelatorio(relatorio, ['videos', 'msgCliente', 'notaFiscal']));
+      Object.assign(r, limparRelatorio(relatorio, ['videos', 'msgCliente', 'notaFiscal', 'garDias', 'manutMeses', 'serie']));
     }
     // Com status (reabrir): muda só a situação, ignora os outros campos enviados
   } else if (atual.status === 'aprovado' && (!status || status === 'aprovado' || status === 'concluido')) {
     // aprovado pelo cliente: os valores ficam como ele aprovou. Valor a mais entra por aditivo
     // (o cliente confirma no link). Para refazer o orçamento, volte para rascunho ou aguardando.
-    Object.assign(r, limparRelatorio(relatorio, EDITAVEIS.filter((k) => !['itens', 'pecas', 'pecaItem'].includes(k))));
+    Object.assign(r, limparRelatorio(relatorio, EDITAVEIS.filter((k) => !['itens', 'pecas', 'pecaItem', 'opcionais'].includes(k))));
   } else {
     Object.assign(r, limparRelatorio(relatorio, EDITAVEIS));
   }
@@ -124,6 +124,7 @@ async function _PUT(req, { params }) {
     // voltou para antes da aprovação: o cliente pode aprovar de novo pelo link
     if (status === 'rascunho' || status === 'aguardando') {
       r.aprovacao = null;
+      r.opcEscolha = []; // o cliente escolhe os opcionais de novo quando aprovar
       // voltou para o orçamento: aditivo que o cliente ainda não respondeu deixa de valer
       if (Array.isArray(r.aditivos)) r.aditivos = r.aditivos.map((a) => (a.status === 'pendente' ? { ...a, status: 'cancelado', canceladoEm: agora } : a));
     }

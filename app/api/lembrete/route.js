@@ -11,6 +11,8 @@ const idValido = (id) => /^[\w-]{8,64}$/.test(id || '');
 const FONTES = {
   laudo: { ler: lerRelatorio, gravar: gravarRelatorio, status: 'aguardando', nome: 'Ordem', fora: 'Este orçamento não está aguardando o cliente.' },
   proposta: { ler: lerProposta, gravar: gravarProposta, status: 'enviada', nome: 'Proposta', fora: 'Esta proposta não está com o cliente.' },
+  // manutenção programada: o cliente foi chamado para a próxima manutenção (ordem concluída)
+  manutencao: { ler: lerRelatorio, gravar: gravarRelatorio, status: 'concluido', nome: 'Ordem', fora: 'Esta ordem não está concluída.', campo: 'manutAvisadaEm' },
 };
 
 async function carregar(req) {
@@ -34,7 +36,9 @@ async function _POST(req) {
   if (erro) return erro;
   const agora = new Date().toISOString();
   try {
-    await f.gravar({ ...item, lembradoEm: agora, lembradoAnterior: item.lembradoEm || null });
+    const c = f.campo || 'lembradoEm';
+    const ant = f.campo ? 'manutAvisadaAnterior' : 'lembradoAnterior';
+    await f.gravar({ ...item, [c]: agora, [ant]: item[c] || null });
   } catch (e) {
     if (e?.status === 402) throw e; // conta bloqueada: resposta clara (tratarErros)
     return NextResponse.json({ erro: e.message || 'Falha ao salvar.' }, { status: 500 });
@@ -46,9 +50,11 @@ async function _POST(req) {
 async function _DELETE(req) {
   const { erro, f, item } = await carregar(req);
   if (erro) return erro;
-  const anterior = item.lembradoAnterior || null;
+  const c = f.campo || 'lembradoEm';
+  const ant = f.campo ? 'manutAvisadaAnterior' : 'lembradoAnterior';
+  const anterior = item[ant] || null;
   try {
-    await f.gravar({ ...item, lembradoEm: anterior, lembradoAnterior: null });
+    await f.gravar({ ...item, [c]: anterior, [ant]: null });
   } catch (e) {
     if (e?.status === 402) throw e; // conta bloqueada: resposta clara (tratarErros)
     return NextResponse.json({ erro: e.message || 'Falha ao salvar.' }, { status: 500 });

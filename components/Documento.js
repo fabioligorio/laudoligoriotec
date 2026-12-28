@@ -9,7 +9,7 @@ import * as I from './Icones';
 import { Simbolo } from './Marca';
 import { MarcaEmpresa, useEmpresa } from './Empresa';
 import { identificacao, usaLogoLigorio, zapVisivel } from '@/lib/empresa';
-import { brl, fdate, numero, tituloDe, itensDoOrcamento, totalDoOrcamento, totalOriginal, linhas, itens, paragrafos, pecasDe, qtdDe, subtotalDe } from '@/lib/format';
+import { brl, fdate, numero, tituloDe, itensDoOrcamento, totalDoOrcamento, totalOriginal, opcionaisDe, garantiaAte, linhas, itens, paragrafos, pecasDe, qtdDe, subtotalDe } from '@/lib/format';
 
 /* QR que abre conversa no WhatsApp da empresa */
 export function useQR(zap, site) {
@@ -201,6 +201,7 @@ export function Laudo({ r, qr }) {
           <div className="r"><span>Equipamento:</span><b>{r.equip}</b></div>
           <div className="r"><span>Componente:</span><b>{r.comp}</b></div>
           <div className="r"><span>Alimentação:</span><b>{r.alim}</b></div>
+          {String(r.serie || '').trim() && <div className="r"><span>Nº de série:</span><b>{r.serie}</b></div>}
         </div>
         <div className="pic">{desenho}</div>
       </div>
@@ -251,10 +252,10 @@ export function Orcamento({ r, qr }) {
   const pecas = pecasDe(r).filter((p) => String(p.nome || '').trim());
   const gar = itens(r.gar);
   const pag = itens(r.pag);
-  const temGar = gar.length > 0 || String(r.garObs || '').trim();
+  const temGar = gar.length > 0 || String(r.garObs || '').trim() || r.garantiaAte || garantiaAte(r);
   const temPag = pag.length > 0 || String(r.prazo || '').trim();
   // muitos itens: modo compacto (a impressão ainda reduz o que faltar para caber numa página)
-  const compacto = linhasOrc.length + pecas.length > 8 || pecas.length >= 4;
+  const compacto = linhasOrc.length + pecas.length + (r.aprovacao ? 0 : opcionaisDe(r).length) > 8 || pecas.length >= 4;
   return (
     <div className={'page' + (compacto ? ' compacto' : '')}>
       <Cabecalho r={r} qr={qr} titulo="ORÇAMENTO" umaLinha rotNum="Nº do orçamento" rotData="Data do orçamento" />
@@ -338,6 +339,14 @@ export function Orcamento({ r, qr }) {
           {linhasOrc.map((x, i) => <tr key={i}><td>{i + 1}</td><td>{x[0]}</td><td>{brl(x[1])}</td></tr>)}
         </tbody>
       </table>
+      {!r.aprovacao && opcionaisDe(r).length > 0 && (
+        <div className="opc-doc">
+          <div className="opc-doc-tit">Opcionais: você escolhe se quer incluir (não estão no total)</div>
+          {opcionaisDe(r).map((o) => (
+            <div className="opc-doc-lin" key={o.i}><span>{o.desc}</span><span>+ R$ {brl(o.valor)}</span></div>
+          ))}
+        </div>
+      )}
       {(() => {
         // aditivos: confirmados entram no total; o que espera o cliente aparece marcado
         const ads = (r.aditivos || []).filter((a) => a.status === 'aceito' || a.status === 'pendente');
@@ -374,6 +383,7 @@ export function Orcamento({ r, qr }) {
                 <div className="t"><I.Escudo />Garantia</div>
                 {gar.length > 0 && <ul>{gar.map((g, i) => <li key={i}>{g}</li>)}</ul>}
                 {r.garObs && <div className="note">{r.garObs}</div>}
+                {(r.garantiaAte || garantiaAte(r)) && <div className="note forte">Garantia válida até {fdate(r.garantiaAte || garantiaAte(r))}.</div>}
               </div>
             </div>
           ) : <div />}

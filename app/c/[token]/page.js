@@ -37,5 +37,5 @@ export default async function PaginaCliente({ params }) {
       </main>
     );
   }
-  return <EmpresaProvider valor={e}><ClientePagina r={paraCliente(r)} token={params.token} situacao={r.status} /></EmpresaProvider>;
+  return <EmpresaProvider valor={e}><ClientePagina r={paraCliente(r)} token={params.token} situacao={r.status} pago={!!r.pagamento?.em} /></EmpresaProvider>;
 }

@@ -2,7 +2,7 @@
 // Laudo, ordem de serviço e orçamento em blocos, para ler no celular sem zoom.
 // A folha A4 continua no computador, na impressão e no "Baixar PDF".
 import { useState } from 'react';
-import { brl, fdate, tituloDe, itensDoOrcamento, totalDoOrcamento, totalOriginal, itens, paragrafos, pecasDe, qtdDe, subtotalDe } from '@/lib/format';
+import { brl, fdate, tituloDe, itensDoOrcamento, totalDoOrcamento, totalOriginal, opcionaisDe, itens, paragrafos, pecasDe, qtdDe, subtotalDe } from '@/lib/format';
 import { subtotalAditivo } from '@/lib/aditivos';
 
 const tem = (s) => String(s || '').trim().length > 0;
@@ -60,6 +60,7 @@ export function LaudoCelular({ r }) {
             <div><dt>Equipamento</dt><dd>{r.equip}</dd></div>
             {tem(r.comp) && <div><dt>Componente</dt><dd>{r.comp}</dd></div>}
             {tem(r.alim) && <div><dt>Alimentação</dt><dd>{r.alim}</dd></div>}
+            {tem(r.serie) && <div><dt>Nº de série</dt><dd>{r.serie}</dd></div>}
           </>
         )}
         <div><dt>{serv ? 'Data do serviço' : 'Data da inspeção'}</dt><dd>{fdate(r.data)}</dd></div>
@@ -132,12 +133,16 @@ export function OrcamentoCelular({ r }) {
           </>
         )}
         <div className="dc-total"><span>Total</span><b>R$ {brl(totalDoOrcamento(r))}</b></div>
+        {!r.aprovacao && opcionaisDe(r).length > 0 && (
+          <p className="dc-obs">Há {opcionaisDe(r).length === 1 ? '1 opcional' : `${opcionaisDe(r).length} opcionais`} que você pode incluir: escolha logo abaixo, na aprovação.</p>
+        )}
       </Bloco>
 
-      {(gar.length > 0 || tem(r.garObs)) && (
+      {(gar.length > 0 || tem(r.garObs) || r.garantiaAte) && (
         <Bloco titulo="Garantia">
           {gar.length > 0 && <ul>{gar.map((g, i) => <li key={i}>{g}</li>)}</ul>}
           {tem(r.garObs) && <p className="dc-obs">{r.garObs}</p>}
+          {r.garantiaAte && <p><b>Garantia válida até {fdate(r.garantiaAte)}.</b></p>}
         </Bloco>
       )}
       {(pag.length > 0 || tem(r.prazo)) && (

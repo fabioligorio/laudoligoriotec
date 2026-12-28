@@ -5,7 +5,7 @@ import { LaudoCelular, OrcamentoCelular } from './DocCelular';
 import { MarcaEmpresa, useEmpresa } from './Empresa';
 import { CreditoSistema } from './Credito';
 import { ajustarFolhas } from '@/lib/impressao';
-import { brl, fdate, numero, tituloDe, totalDoOrcamento, totalOriginal, nomeParaSaudar } from '@/lib/format';
+import { brl, fdate, numero, tituloDe, totalDoOrcamento, totalOriginal, nomeParaSaudar, opcionaisDe, somaOpcionais } from '@/lib/format';
 import { subtotalAditivo } from '@/lib/aditivos';
 import { linkZap, zapVisivel, pixParaCopiar, favorecidoPix } from '@/lib/empresa';
 import { linkSeguro, fotoSegura } from '@/lib/seguranca';
@@ -155,6 +155,11 @@ function AprovarOrcamento({ r, token, situacao, num, total, wa, msgAprovar, onAp
   const [img, setImg] = useState(null);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState('');
+  // opcionais que o cliente marcou: o total muda na hora
+  const opcs = opcionaisDe(r);
+  const [marcados, setMarcados] = useState([]);
+  const marcar = (i, sim) => setMarcados((m) => (sim ? [...new Set([...m, i])] : m.filter((x) => x !== i)));
+  const totalComOpc = total + somaOpcionais(opcs.filter((o) => marcados.includes(o.i)));
   const quando = (iso) => new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 
   async function aprovar(ev) {
@@ -165,7 +170,7 @@ function AprovarOrcamento({ r, token, situacao, num, total, wa, msgAprovar, onAp
     setEnviando(true);
     try {
       const res = await fetch('/api/orcamento/aprovar', {
-        method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token, nome, ...(img ? { assinatura: img } : {}) }),
+        method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token, nome, opcionais: marcados, ...(img ? { assinatura: img } : {}) }),
       });
       const j = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(j.erro || 'Não foi possível aprovar.');
@@ -180,7 +185,7 @@ function AprovarOrcamento({ r, token, situacao, num, total, wa, msgAprovar, onAp
   }
 
   if (aprovacao && (sit === 'aprovado' || sit === 'concluido')) {
-    const avisar = wa(`Olá! Acabei de aprovar o orçamento nº ${num}, no valor de R$ ${brl(total)}.`);
+    const avisar = wa(`Olá! Acabei de aprovar o orçamento nº ${num}, no valor de R$ ${brl(totalDoOrcamento(r))}.`);
     return (
       <div className="cli-aprov ok" role="status">
         <span className="vis-ok-ic" aria-hidden="true">✓</span>
@@ -201,6 +206,19 @@ function AprovarOrcamento({ r, token, situacao, num, total, wa, msgAprovar, onAp
     <form className="cli-aprov" onSubmit={aprovar} noValidate>
       <h3>Aprovar o orçamento</h3>
       <p>Confira os itens acima. Para aprovar, digite o seu nome e confirme: a aprovação chega na hora para a gente.</p>
+      {opcs.length > 0 && (
+        <fieldset className="cli-opc">
+          <legend>Quer incluir algum opcional?</legend>
+          {opcs.map((o) => (
+            <label key={o.i} className={'cli-opc-item' + (marcados.includes(o.i) ? ' on' : '')}>
+              <input type="checkbox" checked={marcados.includes(o.i)} onChange={(e) => marcar(o.i, e.target.checked)} />
+              <span>{o.desc}</span>
+              <b>+ R$ {brl(o.valor)}</b>
+            </label>
+          ))}
+          <div className="cli-opc-tot"><span>Total {marcados.length ? 'com os opcionais' : 'do orçamento'}</span><b>R$ {brl(totalComOpc)}</b></div>
+        </fieldset>
+      )}
       <label>Seu nome completo
         <input value={nome} onChange={(e) => setNome(e.target.value)} autoComplete="name" maxLength={120} />
       </label>
@@ -210,11 +228,78 @@ function AprovarOrcamento({ r, token, situacao, num, total, wa, msgAprovar, onAp
       </div>
       <label className="prop-check">
         <input type="checkbox" checked={aceite} onChange={(e) => setAceite(e.target.checked)} />
-        <span>Li e aprovo o orçamento nº {num}{r.cliente ? `, em nome de ${r.cliente}` : ''}, no valor de <b>R$ {brl(total)}</b>.</span>
+        <span>Li e aprovo o orçamento nº {num}{r.cliente ? `, em nome de ${r.cliente}` : ''}, no valor de <b>R$ {brl(totalComOpc)}</b>{marcados.length ? `, com ${marcados.length === 1 ? '1 opcional' : `${marcados.length} opcionais`}` : ''}.</span>
       </label>
       {erro && <p className="estado erro" role="alert">{erro}</p>}
       <button type="submit" className="btn primary cli-aprovar" disabled={enviando}>{enviando ? 'Enviando…' : 'Aprovar orçamento'}</button>
     </form>
+  );
+}
+
+// Em que pé está o serviço: o cliente vê sem precisar perguntar
+const ETAPAS_CLI = ['Orçamento', 'Aprovado', 'Serviço feito', 'Pago'];
+function Andamento({ situacao, pago }) {
+  if (!situacao) return null;
+  const at = pago ? 4 : situacao === 'concluido' ? 2 : situacao === 'aprovado' ? 1 : 0;
+  return (
+    <ol className="cli-etapas" aria-label="Andamento do serviço">
+      {ETAPAS_CLI.map((t, i) => (
+        <li key={t} className={i < at ? 'feita' : i === at ? 'atual' : ''} aria-current={i === at ? 'step' : undefined}>
+          <span className="cli-etapa-bola" aria-hidden="true">{i < at ? '✓' : i + 1}</span>
+          <span>{t}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+// Garantia, próxima manutenção e avaliação: o que o cliente usa depois do serviço
+function DepoisDoServico({ r, situacao, num, wa, e }) {
+  if (situacao !== 'concluido') return null;
+  const hoje = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+  const ga = r.garantiaAte;
+  const vale = ga && ga >= hoje;
+  const me = r.manutencaoEm;
+  const mesAno = me ? new Date(`${me}T12:00:00`).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }) : '';
+  const aval = linkSeguro(e.avaliacao);
+  if (!ga && !me && !aval) return null;
+  const titulo = tituloDe(r) || 'equipamento';
+  return (
+    <section id="depois" className="cli-sec cli-depois">
+      <h2><span className="mk" />Depois do serviço</h2>
+      <div className="cli-depois-grade">
+        {ga && (
+          <div className={'cli-depois-card' + (vale ? ' ok' : '')}>
+            <span className="cli-depois-ic" aria-hidden="true">{vale ? '✓' : '!'}</span>
+            <div>
+              <b>{vale ? `Garantia válida até ${fdate(ga)}` : `Garantia encerrada em ${fdate(ga)}`}</b>
+              <p>{vale ? 'Se algo não estiver certo, fale com a gente e informe o número da ordem.' : 'Precisa de ajuda de novo? Chame a gente que avaliamos.'}</p>
+              {wa('x') && <a className="btn" href={wa(vale ? `Olá! Quero acionar a garantia da ordem nº ${num} (${titulo}).` : `Olá! Preciso de ajuda de novo com o ${titulo} (ordem nº ${num}).`)} target="_blank" rel="noopener">{vale ? 'Acionar a garantia' : 'Chamar no WhatsApp'}</a>}
+            </div>
+          </div>
+        )}
+        {me && (
+          <div className="cli-depois-card">
+            <span className="cli-depois-ic" aria-hidden="true">↻</span>
+            <div>
+              <b>Próxima manutenção: {mesAno}</b>
+              <p>A manutenção em dia evita defeitos maiores e aumenta a vida útil.</p>
+              {wa('x') && <a className="btn" href={wa(`Olá! Quero agendar a manutenção do ${titulo} (ordem nº ${num}).`)} target="_blank" rel="noopener">Agendar manutenção</a>}
+            </div>
+          </div>
+        )}
+        {aval && (
+          <div className="cli-depois-card estrela">
+            <span className="cli-depois-ic" aria-hidden="true">★</span>
+            <div>
+              <b>Gostou do atendimento?</b>
+              <p>Sua avaliação no Google leva um minuto e ajuda muito a {e.nome} a ser encontrada.</p>
+              <a className="btn primary" href={aval} target="_blank" rel="noopener noreferrer">Avaliar no Google</a>
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -330,7 +415,7 @@ function Aditivos({ r, token, num, wa, onMudou }) {
   );
 }
 
-export default function ClientePagina({ r: inicial, token, situacao }) {
+export default function ClientePagina({ r: inicial, token, situacao, pago = false }) {
   // depois de aprovar, a folha mostra a aprovação e a assinatura sem recarregar
   const [r, setR] = useState(inicial);
   const e = useEmpresa();
@@ -388,6 +473,7 @@ export default function ClientePagina({ r: inicial, token, situacao }) {
           <p className="cli-sub">
             Aqui {partes.length > 1 ? 'estão' : 'está'} {juntar(partes)} {serv ? <>do serviço <b>{tituloDe(r)}</b>, de</> : <>do seu <b>{r.equip || 'equipamento'}</b>,{soOrc ? ' de' : ' inspecionado em'}</>} {fdate(r.data)}.
           </p>
+          <Andamento situacao={situacao} pago={pago} />
           <div className="cli-acoes">
             {esperaAprovar && <a className="btn primary" href="#orcamento">Ver o orçamento e aprovar</a>}
             <a className="btn" href={`/c/${token}/imprimir`} target="_blank" rel="noopener">Baixar PDF</a>
@@ -415,6 +501,7 @@ export default function ClientePagina({ r: inicial, token, situacao }) {
             {vSug.length > 0 && <a href="#sugestoes" className="alerta">Sugestões de melhoria</a>}
             {temPix && <a href="#pagamento">Pagamento (PIX)</a>}
             {nfUrl && <a href="#nota-fiscal">Nota fiscal</a>}
+            {situacao === 'concluido' && (r.garantiaAte || r.manutencaoEm || linkSeguro(e.avaliacao)) && <a href="#depois">{r.garantiaAte ? 'Garantia' : 'Depois do serviço'}</a>}
           </nav>
         </section>
 
@@ -439,7 +526,7 @@ export default function ClientePagina({ r: inicial, token, situacao }) {
           <div className="so-celular-doc"><OrcamentoCelular r={r} /></div>
           {situacao ? (
             <AprovarOrcamento r={r} token={token} situacao={situacao} num={num} total={totalOriginal(r)} wa={wa} msgAprovar={msgAprovar}
-              onAprovado={(j) => setR((x) => ({ ...x, aprovacao: j.aprovacao, assinatura: j.assinatura || x.assinatura }))} />
+              onAprovado={(j) => setR((x) => ({ ...x, aprovacao: j.aprovacao, opcEscolha: j.opcEscolha || [], assinatura: j.assinatura || x.assinatura }))} />
           ) : wa(msgAprovar) && (
             <a className="btn primary cli-aprovar" href={wa(msgAprovar)} target="_blank" rel="noopener">
               Aprovar orçamento pelo WhatsApp
@@ -480,6 +567,7 @@ export default function ClientePagina({ r: inicial, token, situacao }) {
             <Videos lista={vSug} />
           </section>
         )}
+        <DepoisDoServico r={r} situacao={situacao} num={num} wa={wa} e={e} />
         {nfUrl && (
           <section id="nota-fiscal" className="cli-sec">
             <h2><span className="mk" />Nota fiscal</h2>

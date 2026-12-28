@@ -8,7 +8,7 @@ import Link from 'next/link';
 import { Folhas } from './Documento';
 import { Texto, Area, Linhas, Foto } from './Campos';
 import { OPCOES_DESENHO } from './Icones';
-import { numeroAuto, numero, pecasDe, totalDoOrcamento, brl, fdate } from '@/lib/format';
+import { numeroAuto, numero, pecasDe, totalDoOrcamento, brl, fdate, diasDoTexto } from '@/lib/format';
 import { FORMAS, hojeBR } from '@/lib/pagamento';
 import { STATUS, ORDEM_STATUS, rotuloStatus, CATEGORIAS, ehServico, nomesDoc } from '@/lib/status';
 import { aplicarModelo, MODELO_PADRAO } from '@/lib/defaults';
@@ -484,6 +484,7 @@ export default function Editor({ inicial, equipe = null }) {
                   <Texto id="equip" rotulo="Equipamento" valor={r.equip} onChange={(v) => set('equip', v)} />
                   <Texto id="comp" rotulo="Componente" valor={r.comp} onChange={(v) => set('comp', v)} />
                   <Texto id="alim" rotulo="Alimentação" valor={r.alim} onChange={(v) => set('alim', v)} />
+                  <Texto id="serie" rotulo="Nº de série" dica="opcional: ajuda na garantia e no histórico" valor={r.serie} onChange={(v) => set('serie', v)} />
                   <label htmlFor="icone">Desenho do equipamento
                     <select id="icone" value={r.icone} onChange={(e) => set('icone', e.target.value)}>
                       {OPCOES_DESENHO.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
@@ -618,10 +619,31 @@ export default function Editor({ inicial, equipe = null }) {
                   )}
                   <Linhas id="itens" dinheiro linhas={r.itens} phA="Descrição do serviço" phB="Valor" rotuloAdd="+ Adicionar serviço" onChange={(v) => set('itens', v)} />
                 </fieldset>
+                <fieldset disabled={valoresTravados}>
+                  <legend>Opcionais <small className="leg-dica">o cliente escolhe</small></legend>
+                  <p className="hint">Sugestões que o cliente pode incluir ou não (ex.: limpeza completa, troca preventiva). No link, ele marca o que quer e o total muda na hora. Só os escolhidos entram no total.</p>
+                  <Linhas id="opcionais" dinheiro linhas={r.opcionais || []} phA="Descrição do opcional" phB="Valor" rotuloAdd="+ Adicionar opcional" onChange={(v) => set('opcionais', v)} />
+                  {r.status === 'aprovado' || r.status === 'concluido' ? (
+                    <p className="hint">{(r.opcEscolha || []).length ? `O cliente escolheu ${(r.opcEscolha || []).length} ${(r.opcEscolha || []).length === 1 ? 'opcional' : 'opcionais'}: já estão no total.` : 'O cliente não escolheu opcionais.'}</p>
+                  ) : (r.opcionais || []).some((o) => o?.[0]) && (
+                    <p className="hint">Se o cliente aprovar por telefone ou WhatsApp, passe o opcional que ele quis para Serviços.</p>
+                  )}
+                </fieldset>
                 <fieldset>
                   <legend>Garantia</legend>
                   <Area id="gar" dica="Termine cada item com ponto final" valor={r.gar} linhas={2} onChange={(v) => set('gar', v)} />
                   <Texto id="garObs" rotulo="Observação" valor={r.garObs} onChange={(v) => set('garObs', v)} />
+                  <div className="linha">
+                    <Texto id="garDias" tipo="number" rotulo="Prazo da garantia (dias)" dica={!r.garDias && diasDoTexto(r.gar) ? `vazio: ${diasDoTexto(r.gar)} dias, do texto acima` : 'conta da conclusão'} valor={r.garDias} onChange={(v) => set('garDias', v === '' ? '' : Math.round(v))} />
+                    <label htmlFor="manutMeses">
+                      <span>Lembrar manutenção</span>
+                      <select id="manutMeses" value={Number(r.manutMeses) || 0} onChange={(e) => set('manutMeses', Number(e.target.value))}>
+                        <option value={0}>Não lembrar</option>
+                        {[1, 2, 3, 4, 6, 12, 24].map((m) => <option key={m} value={m}>{m === 12 ? 'Em 1 ano' : m === 24 ? 'Em 2 anos' : `Em ${m} ${m === 1 ? 'mês' : 'meses'}`}</option>)}
+                      </select>
+                    </label>
+                  </div>
+                  <p className="hint">Com o prazo, o link do cliente mostra até quando vale a garantia. Com o lembrete, a página inicial avisa quando for hora de chamar o cliente para a próxima manutenção.</p>
                 </fieldset>
                 <fieldset>
                   <legend>Pagamento e prazo</legend>

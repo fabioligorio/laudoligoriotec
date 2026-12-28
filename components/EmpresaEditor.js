@@ -95,6 +95,8 @@ export default function EmpresaEditor({ inicial, bemvindo = false }) {
                 <Texto id="e-zap" rotulo="WhatsApp" dica="recebe aprovações e dúvidas" valor={e.zap} onChange={(v) => set('zap', v)} placeholder="(00) 00000-0000" tipo="tel" />
                 <Texto id="e-site" rotulo="Site ou Instagram" dica="opcional" valor={e.site} onChange={(v) => set('site', v)} />
               </div>
+              <Texto id="e-avaliacao" rotulo="Link de avaliação no Google" dica="opcional: mais avaliações, mais clientes" valor={e.avaliacao} onChange={(v) => set('avaliacao', v)} placeholder="https://g.page/r/…/review" />
+              <p className="hint">No Perfil da Empresa no Google, toque em “Pedir avaliações” e copie o link. Quando o serviço for concluído, o link do cliente mostra o botão “Avaliar no Google”.</p>
             </fieldset>
           </section>
 

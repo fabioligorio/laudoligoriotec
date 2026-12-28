@@ -74,6 +74,11 @@ function mensagemLembrete(it, origem, agora, empresa) {
   // nome inteiro: aqui o cliente costuma ser uma empresa ou condomínio
   const ola = `Olá${it.nome ? `, ${String(it.nome).trim()}` : ''}! ${apresentacao(empresa)}`;
   const num = a.num ? ` (nº ${a.num})` : '';
+  if (a.tipo === 'manutencao') {
+    const link = a.token && origem ? `\n${origem}/c/${a.token}` : '';
+    const doQue = a.servico ? (a.equip && a.equip !== 'Serviço' ? `do serviço de ${noMeio(String(a.equip).trim())}` : 'do serviço') : `do seu ${a.equip ? noMeio(String(a.equip).trim()) : 'equipamento'}`;
+    return `${ola} Está chegando a hora da manutenção ${doQue}${num}. A manutenção em dia evita defeitos maiores. Quer agendar um horário?${link}`;
+  }
   if (a.tipo === 'laudo') {
     const link = a.token && origem ? `\n${origem}/c/${a.token}` : '';
     return `${ola} Passando para lembrar do orçamento ${a.servico ? (a.equip && a.equip !== 'Serviço' ? `do serviço de ${noMeio(String(a.equip).trim())}` : 'do serviço') : `do seu ${a.equip ? noMeio(String(a.equip).trim()) : 'equipamento'}`}${num}. Fico no aguardo da sua autorização para seguir com o serviço.${link}`;
@@ -141,11 +146,16 @@ function Proximas({ itens, total, agora, feita, estado }) {
                   <IconeMapa />Mapa
                 </a>
               )}
-              {v.zap && (
+              {v.zap && (agora && !v.passou && diasAte(v.dia, agora) === 0 ? (
+                // dia da visita: o aviso que o cliente mais gosta de receber
+                <a className="fila-acao" href={`${v.zap}?text=${encodeURIComponent(`Olá, ${primeiroNome(v.nome)}! ${apresentacao(empresa).replace(/\.$/, '')}. Estou a caminho para a visita técnica${v.hora ? ` das ${v.hora}` : ''} e chego em cerca de 30 minutos.`)}`} target="_blank" rel="noopener" aria-label={`Avisar ${v.nome} que está a caminho, pelo WhatsApp (abre fora do sistema)`}>
+                  <IconeConversa />Estou a caminho
+                </a>
+              ) : (
                 <a className="fila-acao" href={`${v.zap}?text=${encodeURIComponent(`Olá, ${primeiroNome(v.nome)}! ${apresentacao(empresa).replace(/\.$/, '')}, sobre a visita técnica.`)}`} target="_blank" rel="noopener" aria-label={`Conversar com ${v.nome} pelo WhatsApp (abre fora do sistema)`}>
                   <IconeConversa />Conversar
                 </a>
-              )}
+              ))}
               {estado[`v${v.id}`]?.erro && <span className="fila-erro" role="status">{estado[`v${v.id}`].erro}</span>}
             </div>
           </li>
@@ -219,7 +229,7 @@ function Acoes({ it, origem, agora, estado, lembrar, desfazer, adiar }) {
     <div className="fila-acoes">
       <a className="fila-acao" href={href} target="_blank" rel="noopener" onClick={() => lembrar(it)}
         aria-label={a.zap ? `Lembrar ${nome} pelo WhatsApp (abre fora do sistema)` : `Lembrar (escolher contato): ${nome}, pelo WhatsApp (abre fora do sistema)`}>
-        <IconeConversa />{a.zap ? 'Lembrar' : 'Lembrar (escolher contato)'}
+        <IconeConversa />{a.tipo === 'manutencao' ? (a.zap ? 'Chamar' : 'Chamar (escolher contato)') : a.zap ? 'Lembrar' : 'Lembrar (escolher contato)'}
       </a>
       {st.podeDesfazer && (
         <button type="button" className="fila-acao leve" disabled={st.ocupado} onClick={() => desfazer(it)} aria-label={`Não enviei: desfazer o lembrete de ${nome}`}>Não enviei</button>
@@ -248,7 +258,7 @@ function Fila({ id, titulo, itens, total, vazio, agora, falta, todas, mais, lado
           ) : (
             <ul>
               {itens.map((it) => {
-                const dias = diasDesde(it.quando, agora);
+                const dias = it.semIdade ? 0 : diasDesde(it.quando, agora);
                 const venc = prazo(it.vence, agora);
                 // um lembrete antigo (de antes de reenviar) não conta; o desta sessão (ou desfeito) manda
                 const lembOrig = it.lembradoEm && Date.parse(it.lembradoEm) >= (Date.parse(it.quando) || 0) ? it.lembradoEm : null;
@@ -262,7 +272,7 @@ function Fila({ id, titulo, itens, total, vazio, agora, falta, todas, mais, lado
                   <li key={it.chave} className={it.acao ? 'com-acao' : undefined}>
                     <Link href={it.href} className="fila-item">
                       <span className="fila-tipo">{it.tipo}</span>
-                      {dias < 7 && <span className="fila-quando">{haQuanto(it.quando, agora)}</span>}
+                      {dias < 7 && !it.semIdade && <span className="fila-quando">{haQuanto(it.quando, agora)}</span>}
                       <span className="fila-nome">{it.nome || 'Sem nome'}<Chevron /></span>
                       {it.detalhe && <span className="fila-det">{it.detalhe}</span>}
                       {(parado || venc || recente || it.adiadoAte) && (

@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 export function Texto({ id, rotulo, dica, valor, onChange, tipo = 'text', placeholder }) {
   return (
@@ -18,11 +18,60 @@ export function Texto({ id, rotulo, dica, valor, onChange, tipo = 'text', placeh
   );
 }
 
-export function Area({ id, rotulo, dica, valor, onChange, linhas = 3 }) {
+// Ditado: o navegador transforma a fala em texto (Chrome, Edge e Safari; sem custo e sem enviar nada para nós)
+const Reconhecedor = () => (typeof window === 'undefined' ? null : window.SpeechRecognition || window.webkitSpeechRecognition || null);
+
+export function Area({ id, rotulo, dica, valor, onChange, linhas = 3, voz = true }) {
+  const [pode, setPode] = useState(false);
+  const [ouvindo, setOuvindo] = useState(false);
+  const [aviso, setAviso] = useState('');
+  const rec = useRef(null);
+  const atual = useRef(valor);
+  atual.current = valor;
+  useEffect(() => { setPode(voz && !!Reconhecedor()); return () => rec.current?.abort?.(); }, [voz]);
+
+  function ditar() {
+    if (ouvindo) { rec.current?.stop(); return; }
+    const SR = Reconhecedor();
+    if (!SR) return;
+    const r = new SR();
+    r.lang = 'pt-BR';
+    r.continuous = true;
+    r.interimResults = false;
+    r.onresult = (e) => {
+      let t = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) t += e.results[i][0].transcript;
+      const frase = t.trim();
+      if (!frase) return;
+      // cada trecho falado vira uma frase: maiúscula no começo e ponto no fim
+      const f = frase.charAt(0).toUpperCase() + frase.slice(1) + (/[.!?:;]$/.test(frase) ? '' : '.');
+      const base = String(atual.current ?? '');
+      const novo = base + (base && !/\s$/.test(base) ? ' ' : '') + f;
+      atual.current = novo;
+      onChange(novo);
+    };
+    r.onerror = (e) => {
+      setAviso(e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'Libere o microfone para ditar.' : e.error === 'no-speech' ? '' : 'Não deu para ouvir. Tente de novo.');
+      setOuvindo(false);
+    };
+    r.onend = () => setOuvindo(false);
+    rec.current = r;
+    setAviso('');
+    try { r.start(); setOuvindo(true); } catch { setOuvindo(false); }
+  }
+
   return (
-    <label htmlFor={id}>
+    <label htmlFor={id} className={pode ? 'com-voz' : undefined}>
       {(rotulo || dica) && <span>{rotulo} {dica && <small>{dica}</small>}</span>}
       <textarea id={id} rows={linhas} value={valor ?? ''} onChange={(e) => onChange(e.target.value)} />
+      {pode && (
+        <button type="button" className={'voz' + (ouvindo ? ' on' : '')} onClick={ditar} aria-pressed={ouvindo}
+          aria-label={ouvindo ? 'Parar o ditado' : `Ditar${rotulo ? `: ${rotulo}` : ''}`} title={ouvindo ? 'Parar o ditado' : 'Ditar por voz'}>
+          <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><rect x="5.5" y="1.5" width="5" height="8.5" rx="2.5" /><path d="M3 7.5a5 5 0 0 0 10 0M8 12.5v2" /></svg>
+          <span>{ouvindo ? 'Ouvindo… toque para parar' : 'Ditar'}</span>
+        </button>
+      )}
+      {aviso && <small className="voz-aviso" role="status">{aviso}</small>}
     </label>
   );
 }

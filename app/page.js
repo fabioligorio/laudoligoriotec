@@ -115,6 +115,13 @@ export default async function Pagina() {
       chave: `r${r.id}`, grupo: adiado(r) ? 2 : 1, tipo: `${qual(r)} · Rascunho`, nome: r.cliente, detalhe: r.equip, href: `/r/${r.id}`,
       quando: r.atualizadoEm, adiadoAte: adiado(r) ? r.adiadoAte : null, acao: { tipo: 'rascunho', fonte: 'laudo', id: r.id },
     })),
+    // manutenção programada chegando (15 dias antes) e o cliente ainda não foi chamado
+    ...(rel || []).filter((r) => r.manutencaoEm && r.manutencaoEm <= diaISO(agora, 15) && !(r.manutAvisadaEm && r.manutAvisadaEm.slice(0, 10) >= diaISO(new Date(Date.parse(`${r.manutencaoEm}T12:00:00Z`)), -30))).map((r) => ({
+      chave: `m${r.id}`, grupo: r.manutencaoEm < hoje ? 0 : 1, tipo: `Manutenção ${r.manutencaoEm < hoje ? 'atrasada' : 'chegando'}: chamar o cliente`, nome: r.cliente,
+      detalhe: [r.equip, `prevista para ${r.manutencaoEm.split('-').reverse().join('/')}`].filter(Boolean).join(' · '), href: `/r/${r.id}`,
+      quando: `${r.manutencaoEm}T12:00:00Z`, semIdade: true, lembradoEm: r.manutAvisadaEm,
+      acao: { tipo: 'manutencao', id: r.id, num: r.num, equip: r.equip, servico: r.categoria === 'servico', token: r.linkToken, zap: zapDoLaudo(r) },
+    })),
     ...(prop || []).filter((p) => p.status === 'rascunho').map((p) => ({
       chave: `p${p.id}`, grupo: adiado(p) ? 2 : 1, tipo: 'Proposta · Rascunho', nome: p.cliente, detalhe: p.titulo, href: `/propostas/${p.id}`,
       quando: p.atualizadoEm, adiadoAte: adiado(p) ? p.adiadoAte : null, acao: { tipo: 'rascunho', fonte: 'proposta', id: p.id },
