@@ -138,6 +138,14 @@ export default function ModeloEditor({ inicial }) {
 
         <section className="bloco">
           <fieldset>
+            <legend>Checklists por tipo de serviço</legend>
+            <p className="hint">Na ordem, em “Resultados obtidos”, escolha um checklist e os itens entram para você marcar OK. Escreva o nome do checklist na primeira linha e um item por linha embaixo. Deixe uma linha em branco entre um checklist e outro.</p>
+            <Area id="m-checklists" linhas={10} valor={m.checklists} onChange={(v) => set('checklists', v)} />
+          </fieldset>
+        </section>
+
+        <section className="bloco">
+          <fieldset>
             <legend>Ordem de serviço sem equipamento</legend>
             <p className="hint">Usados quando a ordem é de serviço (instalação, manutenção, passagem de cabos…). Garantia, pagamento e prazo são os mesmos do orçamento acima.</p>
             <Area id="m-procServico" rotulo="Atividades executadas" dica="uma por linha" linhas={4} valor={m.procServico} onChange={(v) => set('procServico', v)} />

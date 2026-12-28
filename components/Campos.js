@@ -77,7 +77,7 @@ export function Area({ id, rotulo, dica, valor, onChange, linhas = 3, voz = true
 }
 
 // Lista de pares [texto, texto|valor] com adicionar/remover
-export function Linhas({ id, linhas, onChange, dinheiro, phA, phB, rotuloAdd }) {
+export function Linhas({ id, linhas, onChange, dinheiro, phA, phB, rotuloAdd, rapidos }) {
   const atual = linhas || [];
   const mudar = (i, j, v) => onChange(atual.map((l, k) => (k === i ? (j === 0 ? [v, l[1]] : [l[0], v]) : l)));
   return (
@@ -96,6 +96,13 @@ export function Linhas({ id, linhas, onChange, dinheiro, phA, phB, rotuloAdd }) 
               value={l[1] ?? ''}
               onChange={(e) => mudar(i, 1, dinheiro ? (e.target.value === '' ? '' : Number(e.target.value)) : e.target.value)}
             />
+            {rapidos && (
+              <span className="rapidos">
+                {rapidos.map((t) => (
+                  <button key={t} type="button" className={'rapido' + (l[1] === t ? ' on' : '')} aria-pressed={l[1] === t} onClick={() => mudar(i, 1, l[1] === t ? '' : t)} aria-label={`${t}: ${l[0] || 'linha ' + (i + 1)}`}>{t}</button>
+                ))}
+              </span>
+            )}
             <button type="button" className="icon-btn" aria-label="Remover linha" onClick={() => onChange(atual.filter((_, k) => k !== i))}>×</button>
           </div>
         ))}

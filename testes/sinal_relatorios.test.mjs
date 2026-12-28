@@ -46,3 +46,44 @@ test('planilha abre no Excel em português', () => {
   assert.ok(t.startsWith('\uFEFF'));
   assert.equal(t.slice(1), 'a;"b;c"\r\n1,50;"x""y"');
 });
+
+import { clientesDaPlanilha, lerCsv } from '@/lib/clientes';
+import { precoMensal, precoAnual, podeMaisPessoa } from '@/lib/plano';
+import { checklistsDe } from '@/lib/defaults';
+
+test('planilha de clientes: Excel com ; e cabeçalho', () => {
+  const t = '\uFEFFNome;Celular;E-mail;Cidade\r\nJúlia Souza;(41) 99999-1111;julia@x.com;Curitiba\r\n"Silva; Filhos";41988887777;;\r\n;;;\r\n';
+  const r = clientesDaPlanilha(t);
+  assert.equal(r.clientes.length, 2);
+  assert.equal(r.clientes[0].whatsapp, '(41) 99999-1111');
+  assert.match(r.clientes[0].obs, /E-mail: julia@x.com/);
+  assert.equal(r.clientes[1].nome, 'Silva; Filhos');
+  assert.equal(lerCsv('a,b\n1,2').length, 2);
+});
+
+test('planilha sem cabeçalho: 1ª coluna nome, 2ª telefone', () => {
+  const r = clientesDaPlanilha('Ana Lima,41977776666\nBruno,41966665555');
+  assert.equal(r.clientes.length, 2);
+  assert.equal(r.clientes[1].whatsapp, '41966665555');
+});
+
+test('preços dos planos', () => {
+  assert.equal(precoMensal('essencial', 1), 39.9);
+  assert.equal(precoMensal('equipe', 3), 79.9);
+  assert.equal(precoMensal('equipe', 5), 119.7);
+  assert.equal(precoAnual('essencial', 1), 399);
+});
+
+test('Essencial pago aceita só uma pessoa; no teste, pode mais', () => {
+  const agora = Date.parse('2027-01-10T12:00:00Z');
+  const pago = { situacao: 'ativa', pagoAte: '2027-02-10T00:00:00Z', plano: 'essencial' };
+  assert.equal(podeMaisPessoa(pago, 1, agora), false);
+  assert.equal(podeMaisPessoa({ ...pago, plano: 'equipe' }, 4, agora), true);
+  assert.equal(podeMaisPessoa({ testeAte: '2027-01-20T00:00:00Z' }, 3, agora), true);
+});
+
+test('checklists do modelo', () => {
+  const c = checklistsDe('Instalação\nFixação\nTeste\n\nSó nome\n\nPreventiva\nLimpeza');
+  assert.deepEqual(c.map((x) => x.nome), ['Instalação', 'Preventiva']);
+  assert.equal(c[0].itens.length, 2);
+});

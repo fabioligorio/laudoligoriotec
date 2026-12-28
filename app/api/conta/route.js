@@ -3,6 +3,7 @@ import { COOKIE, DURACAO_SESSAO, LEGADO, criarSessao, segredo } from '@/lib/auth
 import { sessaoAtual, esquecerPessoa } from '@/lib/sessao';
 import { lerUsuario, lerUsuarioPorId, gravarUsuario, contarTentativa, emailLimpo } from '@/lib/store';
 import { protegerSenha, senhaConfere, novoId, emailValido, MIN_SENHA } from '@/lib/senha';
+import { novoSegredo, confere, uriTotp } from '@/lib/totp';
 
 export const dynamic = 'force-dynamic';
 
@@ -39,6 +40,29 @@ export async function POST(req) {
   if (s.admin) return erro('Crie primeiro o seu acesso com e-mail.');
   const u = await lerUsuarioPorId(s.usuario);
   if (!u) return erro('Sessão expirada. Entre de novo.', 401);
+
+  // verificação em duas etapas: iniciar (gera o segredo), confirmar (com o 1º código) e desligar (com um código)
+  if (b.acao === '2fa-iniciar') {
+    const segredo = novoSegredo();
+    await gravarUsuario({ ...u, totpPendente: segredo, atualizadoEm: new Date().toISOString() });
+    esquecerPessoa(u.id);
+    return NextResponse.json({ ok: true, segredo, uri: uriTotp(segredo, u.email) });
+  }
+  if (b.acao === '2fa-confirmar' || b.acao === '2fa-desligar') {
+    const n = await contarTentativa(`2fa:${u.id}`, 15 * 60).catch(() => 0);
+    if (n > 10) return erro('Muitas tentativas. Espere 15 minutos.', 429);
+    if (b.acao === '2fa-confirmar') {
+      if (!u.totpPendente || !confere(u.totpPendente, b.codigo)) return erro('Código incorreto. Confira o aplicativo e digite o código que aparece agora.', 400, 'codigo');
+      const { totpPendente, ...resto } = u;
+      await gravarUsuario({ ...resto, totp: { ativo: true, segredo: totpPendente, desde: new Date().toISOString() }, atualizadoEm: new Date().toISOString() });
+    } else {
+      if (!u.totp?.ativo || !confere(u.totp.segredo, b.codigo)) return erro('Código incorreto.', 400, 'codigo');
+      const { totp, ...resto } = u;
+      await gravarUsuario({ ...resto, atualizadoEm: new Date().toISOString() });
+    }
+    esquecerPessoa(u.id);
+    return NextResponse.json({ ok: true, ativo: b.acao === '2fa-confirmar' });
+  }
 
   if (b.acao === 'nome') {
     const nome = txt(b.nome, 80);

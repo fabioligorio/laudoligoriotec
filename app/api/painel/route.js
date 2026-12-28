@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { semPainel, resumoDasContas } from '@/lib/painel';
 import { lerConta, gravarConta, esquecerConta } from '@/lib/store';
+import { DIAS_INDICACAO } from '@/lib/plano';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,7 +15,7 @@ export async function GET() {
   return NextResponse.json({ contas: await resumoDasContas() });
 }
 
-// body: { id, acao: 'estender' | 'pagar' | 'suspender' | 'reativar' | 'obs', dias?, obs? }
+// body: { id, acao: 'estender' | 'pagar' | 'suspender' | 'reativar' | 'plano' | 'obs', dias?, obs?, plano? }
 export async function PATCH(req) {
   const negado = await semPainel();
   if (negado) return negado;
@@ -33,12 +34,26 @@ export async function PATCH(req) {
       novo.pagoAte = somar(c.pagoAte, dias);
       novo.situacao = 'ativa';
       novo.pagamentos = [...(c.pagamentos || []), { em: novo.atualizadoEm, dias }].slice(-60);
+      // primeiro pagamento de quem veio por indicação: quem indicou ganha 1 mês (uma vez por indicado)
+      if (c.indicadoPor && !c.bonusIndicacao && !(c.pagamentos || []).length) {
+        const ind = await lerConta(c.indicadoPor).catch(() => null);
+        if (ind && ind.id !== c.id) {
+          const ativo = Date.parse(ind.pagoAte || '') > Date.now() || ind.situacao === 'ativa';
+          const premio = { ...ind, atualizadoEm: novo.atualizadoEm, indicacoes: [...(ind.indicacoes || []), { conta: c.id, nome: c.nome, em: novo.atualizadoEm }].slice(-100) };
+          if (ativo) premio.pagoAte = somar(ind.pagoAte, DIAS_INDICACAO); else premio.testeAte = somar(ind.testeAte, DIAS_INDICACAO);
+          await gravarConta(premio);
+          esquecerConta(ind.id);
+          novo.bonusIndicacao = novo.atualizadoEm;
+        }
+      }
     }
   } else if (b.acao === 'suspender') {
     novo.situacaoAntes = c.situacao === 'suspensa' ? c.situacaoAntes : c.situacao;
     novo.situacao = 'suspensa';
   } else if (b.acao === 'reativar') {
     novo.situacao = c.situacaoAntes && c.situacaoAntes !== 'suspensa' ? c.situacaoAntes : (c.pagoAte ? 'ativa' : 'teste');
+  } else if (b.acao === 'plano') {
+    novo.plano = b.plano === 'equipe' ? 'equipe' : 'essencial';
   } else if (b.acao === 'obs') {
     novo.obs = String(b.obs ?? '').slice(0, 500);
   } else {

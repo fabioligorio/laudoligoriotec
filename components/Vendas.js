@@ -171,10 +171,14 @@ const PERGUNTAS = [
   ['Funciona com sinal fraco?', 'Precisa de internet para salvar e para mandar o link ao cliente; o 4G do celular basta. A tela mostra quando a ordem foi salva e avisa antes de fechar se ainda há alteração não salva.'],
   ['Posso cancelar quando quiser?', 'Sim. Não tem fidelidade nem multa: basta não renovar a assinatura no mês seguinte.'],
   ['De quem são os dados?', 'Seus. Os dados de cada empresa ficam separados, você pode baixar uma cópia a qualquer momento e pedir a exclusão da conta quando quiser.'],
-  ['Como pago a assinatura?', `Pelo PIX, ${PRECO_MENSAL} por mês. Por enquanto a liberação é feita pela nossa equipe: você manda o comprovante pelo WhatsApp e a conta é liberada.`],
+  ['Como pago a assinatura?', `Pelo PIX: ${PRECO_MENSAL} por mês no Essencial ou R$ 79,90 no Equipe (até 3 pessoas). No anual, você paga 10 meses e usa 12. Por enquanto a liberação é feita pela nossa equipe: você manda o comprovante pelo WhatsApp e a conta é liberada.`],
 ];
 
 export default function Vendas() {
+  // link de indicação (/conheca?ind=...): guarda para o cadastro
+  useEffect(() => {
+    try { const ind = new URLSearchParams(window.location.search).get('ind'); if (ind) localStorage.setItem('lt_ind', ind.slice(0, 24)); } catch {}
+  }, []);
   const [etapa, setEtapa] = useState(0);
   // celular: botão fixo "Testar grátis" depois que o primeiro botão sai da tela
   const [fixo, setFixo] = useState(false);
@@ -391,13 +395,14 @@ export default function Vendas() {
 
         <section className="vd-preco" id="preco" aria-labelledby="t-preco">
           <div className="vd-preco-folha">
-            <h2 id="t-preco">Um preço, tudo incluído</h2>
-            <p className="vd-preco-val"><b>{PRECO_MENSAL}</b><span>por mês. Com CPF ou CNPJ.</span></p>
+            <h2 id="t-preco">Preço simples, tudo incluído</h2>
+            <p className="vd-preco-val"><b>{PRECO_MENSAL}</b><span>por mês no plano Essencial, para quem trabalha sozinho. Com CPF ou CNPJ.</span></p>
             <ul>
               <li>Ordens de serviço e laudos sem limite</li>
-              <li>Link do cliente com aprovação, assinatura e PIX</li>
-              <li>Catálogo com todos os seus serviços e o financeiro do mês</li>
-              <li>Se um dia tiver ajudante, ele entra com login próprio</li>
+              <li>Link do cliente com aprovação, assinatura, opcionais e PIX</li>
+              <li>Sinal antes do serviço, garantia, lembretes de manutenção e relatórios</li>
+              <li>Tem técnicos? Plano Equipe: R$ 79,90 por mês para até 3 pessoas</li>
+              <li>No anual, 12 meses pelo preço de 10</li>
             </ul>
             <a href="/cadastro" className="vd-btn vd-btn-p vd-btn-g vd-preco-cta">Testar grátis por {DIAS_TESTE} dias {Ico.seta}</a>
             <p className="vd-preco-nota">Sem cartão de crédito. No fim do teste, você decide se assina.</p>

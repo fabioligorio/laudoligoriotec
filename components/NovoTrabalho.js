@@ -10,6 +10,7 @@ const OPCOES = [
   { k: 'servico', tit: 'Serviço ou instalação', txt: 'Ordem de serviço com orçamento: instalar, montar, fazer manutenção.', corpo: { tipo: 'laudo', categoria: 'servico' } },
   { k: 'conserto', tit: 'Conserto de equipamento', txt: 'Laudo técnico com orçamento: diagnosticar e consertar um aparelho.', corpo: { tipo: 'laudo', categoria: 'equipamento' } },
   { k: 'orcamento', tit: 'Só orçamento', txt: 'Uma página com os valores, para o cliente aprovar rápido. Sem laudo.', corpo: { tipo: 'orcamento', categoria: 'servico' } },
+  { k: 'venda', tit: 'Venda de balcão', txt: 'Vender uma peça ou produto sem ordem de serviço. Sai com recibo e PIX.', corpo: { venda: true } },
   { k: 'proposta', tit: 'Proposta comercial', txt: 'Para projetos maiores, com apresentação, escopo e contrato. Aceita, vira ordem de serviço.' },
 ];
 

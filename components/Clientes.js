@@ -1,4 +1,6 @@
 'use client';
+import { clientesDaPlanilha } from '@/lib/clientes';
+import { usePessoa } from './Empresa';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -12,7 +14,61 @@ function mascara(v) {
   return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
 }
 
+// Importar clientes de uma planilha (Excel → Salvar como CSV, Google Planilhas → Baixar CSV, ou contatos exportados)
+function Importar({ onFim }) {
+  const [prev, setPrev] = useState(null); // { clientes, colunas, nome }
+  const [estado, setEstado] = useState({ ocupado: false, msg: '', erro: '' });
+  async function ler(e) {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    if (!f) return;
+    if (f.size > 2_000_000) { setEstado({ ocupado: false, msg: '', erro: 'Arquivo grande demais (até 2 MB).' }); return; }
+    const texto = await f.text();
+    const r = clientesDaPlanilha(texto);
+    if (!r.clientes.length) { setEstado({ ocupado: false, msg: '', erro: 'Não achei clientes nessa planilha. A primeira linha precisa ter os títulos (Nome, Telefone…).' }); return; }
+    setPrev({ ...r, nome: f.name });
+    setEstado({ ocupado: false, msg: '', erro: '' });
+  }
+  async function importar() {
+    setEstado({ ocupado: true, msg: '', erro: '' });
+    try {
+      const res = await fetch('/api/clientes/importar', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ clientes: prev.clientes }) });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(j.erro || 'Não foi possível importar.');
+      setPrev(null);
+      setEstado({ ocupado: false, erro: '', msg: `${j.criados} ${j.criados === 1 ? 'cliente importado' : 'clientes importados'}${j.repetidos ? `, ${j.repetidos} já existiam` : ''}${j.totalInvalidos ? `, ${j.totalInvalidos} com dados incompletos (pulados)` : ''}.` });
+      onFim?.();
+    } catch (err) {
+      setEstado({ ocupado: false, msg: '', erro: err.message });
+    }
+  }
+  return (
+    <section className="bloco cl-importar">
+      {!prev ? (
+        <label className="add" htmlFor="cl-csv">
+          Importar clientes de uma planilha (CSV)
+          <input id="cl-csv" type="file" accept=".csv,text/csv,text/plain" hidden onChange={ler} />
+        </label>
+      ) : (
+        <div className="cl-prev">
+          <b>{prev.clientes.length} {prev.clientes.length === 1 ? 'cliente encontrado' : 'clientes encontrados'} em {prev.nome}</b>
+          <ul>{prev.clientes.slice(0, 5).map((c, i) => <li key={i}>{c.nome}{c.whatsapp ? ` · ${c.whatsapp}` : ''}</li>)}{prev.clientes.length > 5 && <li>…</li>}</ul>
+          <p className="hint">Colunas usadas: {prev.colunas.join(', ')}. Quem já está cadastrado (mesmo nome ou WhatsApp) não é repetido.</p>
+          <div className="ed-assin-bts">
+            <button type="button" className="btn primary" onClick={importar} disabled={estado.ocupado}>{estado.ocupado ? 'Importando…' : `Importar ${prev.clientes.length}`}</button>
+            <button type="button" className="btn ghost" onClick={() => setPrev(null)}>Cancelar</button>
+          </div>
+        </div>
+      )}
+      {estado.msg && <p className="estado" role="status">{estado.msg}</p>}
+      {estado.erro && <p className="estado erro" role="alert">{estado.erro}</p>}
+      {!prev && <p className="hint">No Excel: Arquivo → Salvar como → CSV. No Google Planilhas: Arquivo → Fazer download → CSV. Precisa de uma coluna Nome; Telefone, E-mail, CPF/CNPJ e Endereço entram se existirem.</p>}
+    </section>
+  );
+}
+
 export default function Clientes({ inicial }) {
+  const pessoa = usePessoa();
   const router = useRouter();
   const [busca, setBusca] = useState('');
   const [novo, setNovo] = useState(null);
@@ -82,6 +138,7 @@ export default function Clientes({ inicial }) {
           </div>
         </div>
         <p className="hint cli-expl">Cada cliente tem um link só dele, que reúne as visitas, os laudos, os orçamentos e as propostas. Mande uma vez e ele acompanha tudo por ali.</p>
+        {pessoa?.papel === 'dono' && <Importar onFim={() => router.refresh()} />}
 
         {inicial.length === 0 ? (
           <div className="vazio">

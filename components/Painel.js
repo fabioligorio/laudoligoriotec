@@ -91,6 +91,8 @@ export default function Painel({ inicial }) {
                   <span>Cadastro em {data(c.criadoEm)}</span>
                   <span>{prazo(c)}</span>
                   <span>{c.uso.relatorios || 0} ordens · {c.uso.propostas || 0} propostas · {c.uso.clientes || 0} clientes · {c.pessoas} {c.pessoas === 1 ? 'pessoa' : 'pessoas'}</span>
+                  <span>Plano {c.plano === 'equipe' ? 'Equipe' : 'Essencial'} · R$ {c.preco.toFixed(2).replace('.', ',')}/mês{c.plano === 'essencial' && c.pessoas > 1 ? ' · tem equipe: oferecer o plano Equipe' : ''}</span>
+                  {(c.indicadoPor || c.indicacoes > 0) && <span>{c.indicadoPor ? `Veio por indicação (${(contas.find((x) => x.id === c.indicadoPor) || {}).nome || 'outra conta'})` : ''}{c.indicadoPor && c.indicacoes ? ' · ' : ''}{c.indicacoes ? `Indicou ${c.indicacoes} que ${c.indicacoes === 1 ? 'assinou' : 'assinaram'}` : ''}</span>}
                 </p>
                 <div className="pc-acoes">
                   <button type="button" className="btn primary" disabled={desliga} onClick={() => fazer(c, { acao: 'pagar', dias: 30 }, `${c.nome}: +30 dias pagos registrados.`)}>Recebi 1 mês</button>
@@ -103,6 +105,7 @@ export default function Painel({ inicial }) {
                   ) : (
                     <button type="button" className="btn warn" disabled={desliga} onClick={() => fazer(c, { acao: 'suspender' }, `${c.nome} suspensa: só consulta.`)}>Suspender</button>
                   )}
+                  <button type="button" className="btn ghost" disabled={desliga} onClick={() => fazer(c, { acao: 'plano', plano: c.plano === 'equipe' ? 'essencial' : 'equipe' }, `${c.nome}: plano ${c.plano === 'equipe' ? 'Essencial' : 'Equipe'}.`)}>Mudar para {c.plano === 'equipe' ? 'Essencial' : 'Equipe'}</button>
                   {c.email && <a className="btn ghost" href={`mailto:${c.email}`}>Enviar e-mail</a>}
                 </div>
               </li>

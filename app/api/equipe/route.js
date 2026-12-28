@@ -1,6 +1,11 @@
 import { NextResponse } from 'next/server';
 import { semDono, sessaoAtual, esquecerPessoa } from '@/lib/sessao';
-import { usuariosDaConta, lerUsuario, lerUsuarioPorId, gravarUsuario, emailLimpo } from '@/lib/store';
+import { usuariosDaConta, lerUsuario, lerUsuarioPorId, gravarUsuario, emailLimpo, lerConta } from '@/lib/store';
+import { podeMaisPessoa, PLANOS } from '@/lib/plano';
+import { LEGADO } from '@/lib/auth';
+
+const MSG_PLANO = `O plano Essencial é para 1 pessoa. Para pôr técnicos na equipe, mude para o plano Equipe (R$ ${PLANOS.equipe.mensal.toFixed(2).replace('.', ',')}/mês, até ${PLANOS.equipe.pessoas} pessoas) em Minha conta.`;
+const cabeMais = async (conta) => conta === LEGADO || podeMaisPessoa(await lerConta(conta).catch(() => null), (await usuariosDaConta(conta)).filter((u) => u.ativo !== false).length);
 import { protegerSenha, novoId, emailValido, MIN_SENHA } from '@/lib/senha';
 
 export const dynamic = 'force-dynamic';
@@ -36,6 +41,7 @@ export async function POST(req) {
   if (senha.length < MIN_SENHA || senha.length > 200) return erro(`A senha provisória precisa ter pelo menos ${MIN_SENHA} caracteres.`, 400, 'senha');
   if ((await usuariosDaConta(s.conta)).length >= 30) return erro('Limite de 30 pessoas por conta.');
   if (await lerUsuario(email)) return erro('Esse e-mail já tem acesso ao sistema (nesta ou em outra empresa).', 409, 'email');
+  if (!(await cabeMais(s.conta))) return erro(MSG_PLANO, 402);
 
   await gravarUsuario({
     id: novoId(12), email, nome, conta: s.conta, papel: papelLimpo(b.papel), ativo: true,
@@ -62,6 +68,7 @@ export async function PATCH(req) {
   if (b.acao === 'desativar' || b.acao === 'ativar') {
     if (u.id === s.usuario) return erro('Você não pode desativar o seu próprio acesso.');
     if (b.acao === 'desativar' && u.papel === 'dono' && !temReserva) return erro('A conta precisa de pelo menos um dono ativo.');
+    if (b.acao === 'ativar' && u.ativo === false && !(await cabeMais(s.conta))) return erro(MSG_PLANO, 402);
     novo.ativo = b.acao === 'ativar';
   } else if (b.acao === 'papel') {
     const p = papelLimpo(b.papel);

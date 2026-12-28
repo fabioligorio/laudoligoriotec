@@ -75,6 +75,8 @@ function FolhaExemplo() {
 export default function Login() {
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
+  const [codigo, setCodigo] = useState('');
+  const [pedeCodigo, setPedeCodigo] = useState(false);
   const [erro, setErro] = useState('');
   const [enviando, setEnviando] = useState(false);
   const campo = useRef(null);
@@ -98,13 +100,14 @@ export default function Login() {
       const res = await fetch('/api/login', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ email, senha }),
+        body: JSON.stringify({ email, senha, ...(pedeCodigo ? { codigo } : {}) }),
       });
       if (res.ok) {
         window.location.href = '/';
         return;
       }
       const j = await res.json().catch(() => ({}));
+      if (j.precisaCodigo) { setPedeCodigo(true); setTimeout(() => document.getElementById('codigo')?.focus(), 30); }
       setErro(j.erro || 'Não foi possível entrar.');
     } catch {
       setErro('Sem conexão. Confira a internet e tente de novo.');
@@ -155,6 +158,13 @@ export default function Login() {
             value={senha} onChange={(e) => setSenha(e.target.value)}
             aria-invalid={erro ? 'true' : undefined} aria-describedby={erro ? 'erro-login' : undefined}
           />
+          {pedeCodigo && (
+            <>
+              <label htmlFor="codigo">Código de verificação</label>
+              <input id="codigo" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={7} placeholder="000000"
+                value={codigo} onChange={(e) => setCodigo(e.target.value.replace(/\D/g, '').slice(0, 6))} />
+            </>
+          )}
           {erro && <p className="ent-erro" id="erro-login" role="alert">{erro}</p>}
           <button className="ent-entrar" type="submit" disabled={enviando}>
             {enviando ? 'Entrando…' : 'Entrar'}

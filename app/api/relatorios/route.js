@@ -48,11 +48,22 @@ async function _POST(req) {
         aditivos: [],
         propostaId: null,
         propostaNum: '',
+        opcEscolha: [],
+        sinalPago: null,
+        historico: [],
+        baixaEstoque: [],
+        manutAvisadaEm: null,
+        lembradoEm: null,
+        enviadoEm: null,
       };
     } else {
       const [m, e] = await Promise.all([lerModelo(), empresaAtual()]);
       // sem técnico no modelo, entra o responsável da empresa
-      r = novoRelatorio({ ...(m || {}), tecnico: m?.tecnico || e.responsavel }, body.tipo, body.categoria);
+      r = novoRelatorio({ ...(m || {}), tecnico: m?.tecnico || e.responsavel }, body.venda ? 'orcamento' : body.tipo, body.venda ? 'servico' : body.categoria);
+      // venda de balcão: só peças e produtos, sem laudo nem serviços do modelo
+      if (body.venda) {
+        Object.assign(r, { venda: true, servico: 'Venda de balcão', itens: [['', '']], pecaItem: true, tNew: 'Produtos', gar: m?.gar || '', garObs: m?.garObs || '', pag: m?.pag || '', prazo: 'Entrega imediata.' });
+      }
       // a partir de uma solicitação de visita: já traz o cliente, o equipamento (ou serviço), o local e o problema
       if (body.deVisita) {
         const v = await lerVisita(body.deVisita);

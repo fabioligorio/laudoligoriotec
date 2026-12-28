@@ -147,6 +147,18 @@ async function _PUT(req, { params }) {
     }
   }
 
+  // histórico: quem mudou a situação ou o dinheiro desta ordem, e quando (fica só para a empresa)
+  {
+    const quem = (await sessaoAtual())?.nome || '';
+    const ev = [];
+    if (status && status !== atual.status) ev.push(`Situação: ${STATUS[atual.status]?.rotulo || atual.status} → ${STATUS[status]?.rotulo || status}`);
+    if (corpo && 'pagamento' in corpo) ev.push(corpo.pagamento === null ? 'Pagamento desfeito' : `Pagamento registrado (${r.pagamento?.forma || ''})`);
+    if (corpo && 'sinalPago' in corpo) ev.push(corpo.sinalPago === null ? 'Sinal desfeito' : `Sinal registrado (${r.sinalPago?.forma || ''})`);
+    if (corpo && 'assinatura' in corpo) ev.push(corpo.assinatura === null ? 'Assinatura removida' : 'Assinatura colhida no sistema');
+    if (typeof corpo?.atendeId === 'string' && corpo.atendeId !== (atual.atendeId || '')) ev.push('Responsável trocado');
+    if (ev.length) r.historico = [...(atual.historico || []), ...ev.map((o) => ({ em: agora, por: quem, o }))].slice(-100);
+  }
+
   // estoque: concluir dá baixa nas peças do catálogo; reabrir devolve o que foi baixado
   let mov = null;
   if (status === 'concluido' && atual.status !== 'concluido') {

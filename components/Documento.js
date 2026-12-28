@@ -259,7 +259,7 @@ export function Orcamento({ r, qr }) {
   const compacto = linhasOrc.length + pecas.length + (r.aprovacao ? 0 : opcionaisDe(r).length) > 8 || pecas.length >= 4;
   return (
     <div className={'page' + (compacto ? ' compacto' : '')}>
-      <Cabecalho r={r} qr={qr} titulo="ORÇAMENTO" umaLinha rotNum="Nº do orçamento" rotData="Data do orçamento" />
+      <Cabecalho r={r} qr={qr} titulo={r.venda ? "VENDA" : "ORÇAMENTO"} umaLinha rotNum={r.venda ? "Nº da venda" : "Nº do orçamento"} rotData={r.venda ? "Data da venda" : "Data do orçamento"} />
 
       <div className="pair">
         <div className="card">

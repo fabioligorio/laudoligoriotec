@@ -13,7 +13,7 @@ import { numeroAuto, numero, pecasDe, totalDoOrcamento, brl, fdate, diasDoTexto 
 import { FORMAS, hojeBR } from '@/lib/pagamento';
 import { OPCOES_SINAL, pctSinal, valorSinal, restante } from '@/lib/sinal';
 import { STATUS, ORDEM_STATUS, rotuloStatus, CATEGORIAS, ehServico, nomesDoc } from '@/lib/status';
-import { aplicarModelo, MODELO_PADRAO } from '@/lib/defaults';
+import { aplicarModelo, MODELO_PADRAO, checklistsDe } from '@/lib/defaults';
 import { imprimir } from '@/lib/impressao';
 import { Logo } from './Marca';
 import AbaCliente from './AbaCliente';
@@ -53,7 +53,7 @@ const semInternet = () => typeof navigator !== 'undefined' && navigator.onLine =
 export default function Editor({ inicial, equipe = null }) {
   const router = useRouter();
   const [r, setR] = useState(inicial);
-  const [aba, setAba] = useState('t1');
+  const [aba, setAba] = useState(inicial?.venda ? 't3' : 't1');
   // celular: mostra o formulário ou as folhas, um de cada vez
   const [vista, setVista] = useState('form');
   const [estado, setEstado] = useState({ tipo: 'salvo', msg: '' });
@@ -86,6 +86,12 @@ export default function Editor({ inicial, equipe = null }) {
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chaveHist, r.id]);
+
+  // checklists do modelo (Configurações → Textos do modelo)
+  const [checklists, setChecklists] = useState([]);
+  useEffect(() => {
+    fetch('/api/modelo').then((res) => (res.ok ? res.json() : {})).then((m) => setChecklists(checklistsDe(m.checklists))).catch(() => {});
+  }, []);
 
   // IA: organiza o relato (falado ou digitado) nos campos do laudo
   const [iaAtiva, setIaAtiva] = useState(false);
@@ -681,7 +687,22 @@ export default function Editor({ inicial, equipe = null }) {
                 </fieldset>
                 <fieldset>
                   <legend>{serv ? '5. Verificações e testes' : '5. Resultados obtidos'}</legend>
-                  <Linhas id="res" linhas={r.res} phA={serv ? 'Verificação' : 'Ensaio / verificação'} phB="Resultado" rotuloAdd={serv ? '+ Adicionar verificação' : '+ Adicionar ensaio'} onChange={(v) => set('res', v)} />
+                  {checklists.length > 0 && !travado && (
+                    <label htmlFor="usar-check" className="usar-check">
+                      <span>Usar checklist</span>
+                      <select id="usar-check" value="" onChange={(e) => {
+                        const c = checklists[Number(e.target.value)];
+                        if (!c) return;
+                        const atual = (rAtual.current.res || []).filter((l) => String(l?.[0] || '').trim() || String(l?.[1] || '').trim());
+                        const tem = new Set(atual.map((l) => String(l[0]).trim().toLowerCase()));
+                        set('res', [...atual, ...c.itens.filter((t) => !tem.has(t.toLowerCase())).map((t) => [t, ''])]);
+                      }}>
+                        <option value="">Escolha…</option>
+                        {checklists.map((c, i) => <option key={c.nome + i} value={i}>{c.nome} ({c.itens.length} itens)</option>)}
+                      </select>
+                    </label>
+                  )}
+                  <Linhas id="res" linhas={r.res} phA={serv ? 'Verificação' : 'Ensaio / verificação'} phB="Resultado" rotuloAdd={serv ? '+ Adicionar verificação' : '+ Adicionar ensaio'} rapidos={['OK', 'Não OK']} onChange={(v) => set('res', v)} />
                 </fieldset>
                 <fieldset>
                   <legend>{serv ? '6. Observações técnicas' : '6. Diagnóstico técnico'}</legend>
@@ -814,6 +835,12 @@ export default function Editor({ inicial, equipe = null }) {
               <legend>Situação e salvamento</legend>
               {acoes('form')}
               <p className={'estado' + (estado.tipo === 'erro' || estado.tipo === 'offline' ? ' erro' : '')}>{textoEstado}</p>
+              {(r.historico || []).length > 0 && (
+                <details className="ed-historico">
+                  <summary>Histórico desta ordem ({r.historico.length})</summary>
+                  <ol>{[...r.historico].reverse().map((h, i) => <li key={i}><time>{new Date(h.em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</time> {h.o}{h.por ? ` · ${h.por}` : ''}</li>)}</ol>
+                </details>
+              )}
               {!travado && (
                 <button className="btn warn ed-excluir" type="button" onClick={() => confirmar('excluir', excluir)}>
                   {armado === 'excluir' ? 'Toque de novo para excluir de vez' : 'Excluir esta ordem'}

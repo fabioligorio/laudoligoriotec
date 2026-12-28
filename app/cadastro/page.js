@@ -42,9 +42,10 @@ export default function Cadastro() {
       const res = await fetch('/api/cadastro', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(f),
+        body: JSON.stringify({ ...f, ind: (() => { try { return new URLSearchParams(window.location.search).get('ind') || localStorage.getItem('lt_ind') || ''; } catch { return ''; } })() }),
       });
       if (res.ok) {
+        try { localStorage.removeItem('lt_ind'); } catch {}
         window.location.href = '/empresa?bemvindo=1';
         return;
       }

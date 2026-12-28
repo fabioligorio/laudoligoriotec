@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { COOKIE, DURACAO_SESSAO, criarSessao, segredo } from '@/lib/auth';
-import { contarTentativa, lerUsuario, gravarUsuario, gravarConta, gravarEmpresa, gravarModelo, gravarCatalogo, emailLimpo } from '@/lib/store';
+import { contarTentativa, lerUsuario, gravarUsuario, gravarConta, gravarEmpresa, gravarModelo, gravarCatalogo, emailLimpo, lerConta } from '@/lib/store';
 import { protegerSenha, novoId, emailValido, MIN_SENHA } from '@/lib/senha';
 import { EMPRESA_VAZIA } from '@/lib/empresa';
 import { ramoValido, modeloDoRamo, catalogoDoRamo } from '@/lib/ramos';
@@ -54,10 +54,14 @@ export async function POST(req) {
   const usuario = novoId(12);
   // ramo escolhido no cadastro: textos do laudo e catálogo inicial do ramo
   const ramo = ramoValido(corpo.ramo);
+  // indicação: código de outra conta (vem do link /cadastro?ind=...)
+  const ind = String(corpo.ind || '').replace(/[^\w-]/g, '').slice(0, 24);
+  const indicadoPor = ind && (await lerConta(ind).catch(() => null)) ? ind : '';
   try {
     await gravarConta({
       id: conta, nome: empresa, dono: email, criadoEm: agora.toISOString(),
       situacao: 'teste', testeAte: new Date(agora.getTime() + DIAS_TESTE * 86400000).toISOString(), aceite, ramo,
+      plano: 'essencial', ...(indicadoPor ? { indicadoPor } : {}),
     });
     await gravarUsuario({ id: usuario, email, nome, conta, papel: 'dono', ativo: true, criadoEm: agora.toISOString(), ...(await protegerSenha(senha)) });
     // a empresa já começa com nome, responsável e WhatsApp: os documentos saem certos desde o primeiro dia

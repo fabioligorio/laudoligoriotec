@@ -134,6 +134,7 @@ export default function Solicitacoes({ inicial, formulario = '/visita' }) {
       <main className="lista" id="conteudo" tabIndex={-1}>
         <div className="lista-titulo">
           <h2>Solicitações de <em>visita</em></h2>
+          <p className="hint"><Link href="/agenda">Ver a agenda da semana e do mês</Link></p>
         </div>
         <button type="button" className="btn primary vis-nova" onClick={() => setEditando({})}>+ Nova solicitação</button>
 

@@ -49,7 +49,7 @@ export async function POST(req) {
   };
   const { conta, ...doc } = r;
   const assinatura = assin ? { ...assin, em: agora, onde: 'link' } : doc.assinatura || null;
-  await gravarRelatorio({ ...doc, opcEscolha, status: 'aprovado', aprovacao, assinatura, atualizadoEm: agora }, conta);
+  await gravarRelatorio({ ...doc, opcEscolha, status: 'aprovado', aprovacao, assinatura, atualizadoEm: agora, historico: [...(doc.historico || []), { em: agora, por: quem, o: 'Aprovado pelo cliente no link' }].slice(-100) }, conta);
   return NextResponse.json({
     aprovacao: { nome: quem, em: agora },
     opcEscolha,
