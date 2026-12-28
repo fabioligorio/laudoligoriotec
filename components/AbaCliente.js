@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { upload } from '@vercel/blob/client';
-import { numero, doQue, nomeParaSaudar } from '@/lib/format';
+import { numero, doQue, nomeParaSaudar, tituloDe, totaisSeparados, brl } from '@/lib/format';
 import { useEmpresa } from './Empresa';
 import { comprimir } from './Campos';
 
@@ -15,6 +15,46 @@ const FASES = [
   ['servico', 'Fotos e vídeos do serviço realizado', 'O equipamento funcionando depois do conserto. Aparecem no fim da página.', 'Serviço realizado'],
   ['sugestao', 'Sugestões e recomendações de melhoria', 'O que pode ser melhorado no equipamento ou na instalação. Aparece por último, em destaque vermelho.', 'Sugestões de melhoria'],
 ];
+
+// Dados prontos para emitir a NFS-e no Emissor Nacional (Curitiba e a maioria das cidades usam desde 2025/2026)
+const EMISSOR_NACIONAL = 'https://www.nfse.gov.br/EmissorNacional';
+function EmitirNota({ r }) {
+  const [aberto, setAberto] = useState(false);
+  const [copiado, setCopiado] = useState('');
+  const { servicos, produtos } = totaisSeparados(r);
+  const num = numero(r);
+  const serv = r.categoria === 'servico';
+  const desc = serv
+    ? `Prestação de serviço: ${tituloDe(r) || 'serviço técnico'}${String(r.local || '').trim() ? `, em ${r.local.trim()}` : ''}. Ordem de serviço nº ${num}.`
+    : `Serviço de assistência técnica em ${tituloDe(r) || 'equipamento'}: diagnóstico e reparo. Ordem de serviço nº ${num}.`;
+  const campos = [
+    ['tomador', 'Tomador (cliente)', String(r.cliente || '').trim()],
+    ['desc', 'Descrição do serviço', desc],
+    ['valor', 'Valor do serviço (R$)', brl(servicos)],
+  ];
+  async function copiar(k, v) {
+    try { await navigator.clipboard.writeText(v); setCopiado(k); setTimeout(() => setCopiado(''), 2000); } catch { setCopiado(''); }
+  }
+  if (!aberto) return <button type="button" className="add" onClick={() => setAberto(true)}>Emitir a nota: dados prontos para copiar</button>;
+  return (
+    <div className="nf-emitir">
+      <p className="hint">Abra o Emissor Nacional (entra com a conta gov.br ou o certificado digital), escolha “Emitir NFS-e” e cole os dados abaixo. Depois, baixe o PDF da nota e envie aqui.</p>
+      <dl>
+        {campos.map(([k, rot, v]) => (
+          <div key={k}>
+            <dt>{rot}</dt>
+            <dd><span>{v || '—'}</span>{v && <button type="button" className="btn ghost" onClick={() => copiar(k, v)}>{copiado === k ? 'Copiado' : 'Copiar'}</button>}</dd>
+          </div>
+        ))}
+      </dl>
+      {produtos > 0 && <p className="hint"><b>Peças: R$ {brl(produtos)}.</b> A venda de peças pode precisar de outra nota ou entrar no valor do serviço, conforme a sua cidade e o seu regime. Confirme com o seu contador.</p>}
+      <div className="ed-assin-bts">
+        <a className="btn primary" href={EMISSOR_NACIONAL} target="_blank" rel="noopener noreferrer">Abrir o Emissor Nacional</a>
+        <button type="button" className="btn ghost" onClick={() => setAberto(false)}>Fechar</button>
+      </div>
+    </div>
+  );
+}
 
 export default function AbaCliente({ r, set, setR }) {
   const empresa = useEmpresa();
@@ -182,6 +222,7 @@ export default function AbaCliente({ r, set, setR }) {
       <fieldset>
         <legend>Nota fiscal</legend>
         <p className="hint">O cliente baixa pela página dele. Envie o PDF (ou uma foto) ou cole o link do site da prefeitura.</p>
+        {!nf && <EmitirNota r={r} />}
         {nf ? (
           <div className="video-item">
             <div className="video-link">{nf.tipo === 'arquivo' ? 'NF' : 'Link'}</div>

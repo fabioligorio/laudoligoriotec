@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
-import { TIPOS_CATALOGO, MAX_CATALOGO, normal } from '@/lib/catalogo';
+import { TIPOS_CATALOGO, MAX_CATALOGO, normal, estoqueBaixo, controlaEstoque } from '@/lib/catalogo';
 import { brl } from '@/lib/format';
 
 const idTemp = () => 'n' + Math.random().toString(36).slice(2, 10);
@@ -15,8 +15,12 @@ async function chamar(url, metodo = 'GET', corpo) {
 }
 
 // Catálogo: os serviços e as peças que a empresa cobra, com preço. Só o dono vê esta tela.
+// guarda o estoque como veio do servidor: ao salvar, só a diferença que você digitou é aplicada
+const comBase = (l) => l.map((x) => (x.tipo === 'peca' ? { ...x, estoqueBase: x.estoque ?? '' } : x));
+
 export default function Catalogo({ inicial }) {
-  const [itens, setItens] = useState(inicial);
+  const [itens, setItens] = useState(() => comBase(inicial));
+  const [soBaixo, setSoBaixo] = useState(false);
   const [tipo, setTipo] = useState('servico');
   const [busca, setBusca] = useState('');
   const [sujo, setSujo] = useState(false);
@@ -35,8 +39,10 @@ export default function Catalogo({ inicial }) {
   const doTipo = itens.filter((x) => x.tipo === tipo);
   const visiveis = useMemo(() => {
     const q = normal(busca);
-    return q ? doTipo.filter((x) => normal(x.nome).includes(q)) : doTipo;
-  }, [doTipo, busca]);
+    const l = q ? doTipo.filter((x) => normal(x.nome).includes(q)) : doTipo;
+    return soBaixo && tipo === 'peca' ? l.filter(estoqueBaixo) : l;
+  }, [doTipo, busca, soBaixo, tipo]);
+  const baixos = itens.filter(estoqueBaixo);
   const conta = (t) => itens.filter((x) => x.tipo === t).length;
 
   function mudar(id, campo, v) {
@@ -61,7 +67,7 @@ export default function Catalogo({ inicial }) {
     setSalvando(true);
     try {
       const j = await chamar('/api/catalogo', 'PUT', { itens });
-      setItens(j.itens);
+      setItens(comBase(j.itens));
       setSujo(false);
       setAviso({ tipo: 'ok', msg: 'Catálogo salvo. Os preços já aparecem ao montar orçamentos.' });
     } catch (e) {
@@ -104,6 +110,13 @@ export default function Catalogo({ inicial }) {
       </div>
 
       {aviso.msg && <p className={'eq-aviso' + (aviso.tipo === 'erro' ? ' erro' : '')} role={aviso.tipo === 'erro' ? 'alert' : 'status'}>{aviso.msg}</p>}
+
+      {baixos.length > 0 && (
+        <button type="button" className="cat-alerta" onClick={() => { setTipo('peca'); setBusca(''); setSoBaixo(true); }}>
+          <b>{baixos.length === 1 ? '1 peça com estoque baixo' : `${baixos.length} peças com estoque baixo`}</b>
+          <span>{baixos.slice(0, 3).map((x) => `${x.nome} (${x.estoque})`).join(' · ')}{baixos.length > 3 ? ' …' : ''}</span>
+        </button>
+      )}
 
       {sug && (
         <section className="bloco cat-sug" aria-labelledby="cat-sug-tit">
@@ -150,6 +163,14 @@ export default function Catalogo({ inicial }) {
           <input type="search" className="cat-busca" placeholder={`Buscar ${um}`} aria-label={`Buscar ${um}`} value={busca} onChange={(e) => setBusca(e.target.value)} />
           <button type="button" className="btn" onClick={adicionar}>+ Novo {um}</button>
         </div>
+        {tipo === 'peca' && (
+          <div className="cat-est-dica">
+            <p className="hint">Estoque é opcional: preencha a quantidade das peças que você guarda. Ao concluir uma ordem, as peças usadas saem do estoque sozinhas (pelo nome igual ao do catálogo). Reabrir a ordem devolve.</p>
+            {baixos.length > 0 && (
+              <label className="check"><input type="checkbox" checked={soBaixo} onChange={(e) => setSoBaixo(e.target.checked)} /> Só estoque baixo</label>
+            )}
+          </div>
+        )}
 
         {doTipo.length === 0 ? (
           <div className="cat-vazio">
@@ -167,13 +188,25 @@ export default function Catalogo({ inicial }) {
               <li key={x.id}>
                 <label className="cat-nome">
                   <span className="sr">Nome</span>
-                  <input id={`cat-nome-${x.id}`} value={x.nome} maxLength={200} placeholder={tipo === 'peca' ? 'Ex.: Placa eletrônica LAC11' : 'Ex.: Mão de obra de reparo'} onChange={(e) => mudar(x.id, 'nome', e.target.value)} />
+                  <input id={`cat-nome-${x.id}`} type="text" value={x.nome} maxLength={200} placeholder={tipo === 'peca' ? 'Ex.: Placa eletrônica LAC11' : 'Ex.: Mão de obra de reparo'} onChange={(e) => mudar(x.id, 'nome', e.target.value)} />
                 </label>
                 <label className="cat-valor">
                   <span className="sr">Preço em reais</span>
                   <span className="cat-rs" aria-hidden="true">R$</span>
                   <input type="number" inputMode="decimal" min="0" step="0.01" value={x.valor} placeholder="0,00" onChange={(e) => mudar(x.id, 'valor', e.target.value)} />
                 </label>
+                {x.tipo === 'peca' && (
+                  <>
+                    <label className={'cat-qtd' + (estoqueBaixo(x) ? ' baixo' : '')}>
+                      <span>Estoque</span>
+                      <input type="number" inputMode="numeric" step="1" value={x.estoque ?? ''} placeholder="—" onChange={(e) => mudar(x.id, 'estoque', e.target.value)} aria-label={`Estoque de ${x.nome || 'peça'}`} />
+                    </label>
+                    <label className="cat-qtd">
+                      <span>Mínimo</span>
+                      <input type="number" inputMode="numeric" min="0" step="1" value={x.minimo ?? ''} placeholder="0" disabled={!controlaEstoque({ ...x, estoque: x.estoque === '' ? '' : Number(x.estoque) })} onChange={(e) => mudar(x.id, 'minimo', e.target.value)} aria-label={`Estoque mínimo de ${x.nome || 'peça'}`} />
+                    </label>
+                  </>
+                )}
                 <button type="button" className="icon-btn" aria-label={`Remover ${x.nome || 'item'}`} onClick={() => remover(x.id)}>×</button>
               </li>
             ))}

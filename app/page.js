@@ -1,5 +1,6 @@
 import Inicio from '@/components/Inicio';
 import { listarRelatorios, listarVisitas, listarPropostas, listarClientes, lerCatalogo } from '@/lib/store';
+import { estoqueBaixo } from '@/lib/catalogo';
 import { empresaAtual } from '@/lib/empresaServidor';
 import { resumoProposta, STATUS_PROPOSTA } from '@/lib/propostas';
 import { dataDoConcluido, noPeriodo } from '@/lib/periodo';
@@ -76,6 +77,14 @@ export default async function Pagina() {
     total: doMes.reduce((a, r) => a + (r.servicos || 0) + (r.produtos || 0), 0),
     servicos: doMes.length,
   };
+
+  // ---- estoque baixo (só o dono cuida do catálogo) ----
+  let estoque = null;
+  if (sessao.papel === 'dono') {
+    const cat = await seguro(lerCatalogo());
+    const baixos = (cat?.itens || []).filter(estoqueBaixo);
+    if (baixos.length) estoque = { qtd: baixos.length, nomes: baixos.slice(0, 3).map((x) => `${x.nome} (${x.estoque})`) };
+  }
 
   // ---- próximas visitas: para onde você vai (as que já passaram da data aparecem primeiro, para marcar como feitas) ----
   const agendadas = (vis || [])
@@ -203,6 +212,7 @@ export default async function Pagina() {
       busca={busca}
       faltaVoce={faltaVoce}
       faltaCliente={faltaCliente}
+      estoque={estoque}
       falhou={[rel, vis, prop, clis].some((x) => x === null)}
       falhas={[[rel, 'ordens de serviço'], [vis, 'visitas'], [prop, 'propostas'], [clis, 'clientes']].filter(([x]) => x === null).map(([, nome]) => nome)}
     />

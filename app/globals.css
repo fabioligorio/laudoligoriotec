@@ -2039,3 +2039,32 @@ label.com-voz textarea { padding-bottom: 40px; }
 .voz-aviso { color: var(--danger); font-weight: 600; }
 @media print { .voz, .voz-aviso { display: none !important; } }
 .cli-opc legend { text-transform: none; letter-spacing: 0; color: var(--fg); font-size: 16px; }
+
+/* estoque de peças no catálogo */
+.cat-lista li:has(.cat-qtd) { grid-template-columns: 1fr 150px 84px 84px auto; }
+.cat-qtd { display: grid; gap: 2px; }
+.cat-qtd span { font-size: 11px; font-weight: 600; color: var(--muted); line-height: 1; }
+.cat-qtd input { min-height: 38px; text-align: center; font-variant-numeric: tabular-nums; }
+.cat-lista .cat-qtd input { min-height: 38px; }
+.cat-qtd.baixo input { border-color: #F0C36D; background: #FFF4DE; color: #8a5300; font-weight: 700; }
+.cat-qtd.baixo span { color: #8a5300; }
+.cat-qtd input:disabled { opacity: .5; }
+.cat-est-dica { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; margin: -2px 0 10px; }
+.cat-est-dica .hint { margin: 0; flex: 1 1 320px; }
+.cat-alerta { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; text-align: left; width: 100%; margin: 0 0 12px; padding: 12px 14px; border-radius: 12px; background: #FFF4DE; border: 1px solid #F0C36D; color: #5a3b00; font: inherit; cursor: pointer; }
+.cat-alerta b { font-size: 15px; }
+@media (max-width: 760px) {
+  .cat-lista li:has(.cat-qtd) { grid-template-columns: 1fr 72px 72px auto; }
+}
+.ini-estoque { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 12px; background: #FFF4DE; border: 1px solid #F0C36D; color: #5a3b00; text-decoration: none; }
+.ini-estoque b { font-size: 15px; }
+.ini-estoque span { font-size: 13px; }
+.docat-est { color: var(--muted); font-weight: 500; } .docat-est.baixo { color: #8a5300; font-weight: 700; }
+.ed-ia { background: linear-gradient(180deg, #f3fbf6, #fff); border: 1px solid #bfe8d1 !important; border-radius: 12px; padding: 12px !important; }
+.ed-ia-bts { display: flex; flex-wrap: wrap; gap: 8px; }
+.nf-emitir { display: grid; gap: 10px; border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: #fafcfb; margin-bottom: 8px; }
+.nf-emitir dl { margin: 0; display: grid; gap: 8px; }
+.nf-emitir dt { font-size: 12px; font-weight: 700; color: var(--muted); }
+.nf-emitir dd { margin: 2px 0 0; display: flex; gap: 8px; align-items: flex-start; justify-content: space-between; }
+.nf-emitir dd span { flex: 1; line-height: 1.4; }
+.nf-emitir dd .btn { min-height: 32px; padding: 4px 12px; flex: none; }

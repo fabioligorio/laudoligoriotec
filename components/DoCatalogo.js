@@ -58,7 +58,7 @@ export default function DoCatalogo({ tipo, itens, dono, onEscolher, id }) {
                   {achados.map((x) => (
                     <li key={x.id}>
                       <button type="button" onClick={() => escolher(x)}>
-                        <span>{x.nome}</span>
+                        <span>{x.nome}{x.tipo === 'peca' && x.estoque !== '' && x.estoque != null && <small className={'docat-est' + (Number(x.estoque) <= (Number(x.minimo) || 0) ? ' baixo' : '')}> · {Number(x.estoque) > 0 ? `${x.estoque} em estoque` : 'sem estoque'}</small>}</span>
                         <b>{x.valor === '' ? '—' : `R$ ${brl(x.valor)}`}</b>
                       </button>
                     </li>

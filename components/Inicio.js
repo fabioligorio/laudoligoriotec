@@ -403,7 +403,7 @@ function PrimeirosPassos({ passos }) {
   );
 }
 
-export default function Inicio({ passos, geradoEm, saudacao, dia, atualizado, visitas, laudos, propostas, financeiro, clientes, atendidos = 0, proximas = [], proximasTotal = 0, comVoce, comVoceTotal, comVoceAdiados = 0, comCliente, comClienteTotal, aReceber = [], aReceberQtd = 0, aReceberTotal = 0, busca = [], faltaVoce = [], faltaCliente = [], falhou, falhas = [] }) {
+export default function Inicio({ passos, geradoEm, saudacao, dia, atualizado, visitas, laudos, propostas, financeiro, clientes, atendidos = 0, proximas = [], proximasTotal = 0, comVoce, comVoceTotal, comVoceAdiados = 0, comCliente, comClienteTotal, aReceber = [], aReceberQtd = 0, aReceberTotal = 0, busca = [], faltaVoce = [], faltaCliente = [], falhou, falhas = [], estoque = null }) {
   const router = useRouter();
   const campo = useRef(null);
   const [agora, setAgora] = useState(null);
@@ -537,6 +537,13 @@ export default function Inicio({ passos, geradoEm, saudacao, dia, atualizado, vi
         <Proximas itens={proximas} total={proximasTotal} agora={agora} feita={feita} estado={estado} />
 
         {passos && <PrimeirosPassos passos={passos} />}
+
+        {estoque?.qtd > 0 && (
+          <Link href="/catalogo" className="ini-estoque">
+            <b>{estoque.qtd === 1 ? '1 peça com estoque baixo' : `${estoque.qtd} peças com estoque baixo`}</b>
+            <span>{estoque.nomes.join(' · ')}{estoque.qtd > estoque.nomes.length ? ' …' : ''}</span>
+          </Link>
+        )}
 
         <div className="ini-acoes">
           <button className="btn primary ini-novo so-desktop" type="button" onClick={abrirNovo} aria-keyshortcuts="Alt+N">

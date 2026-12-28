@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { tratarErros } from '@/lib/erros';
-import { lerRelatorio, gravarRelatorio, excluirRelatorio, usuariosDaConta } from '@/lib/store';
+import { lerRelatorio, gravarRelatorio, excluirRelatorio, usuariosDaConta, lerCatalogo, gravarCatalogo } from '@/lib/store';
+import { baixaDaOrdem, aplicarEstoque } from '@/lib/catalogo';
 import { STATUS } from '@/lib/status';
 import { limparRelatorio, assinaturaLimpa } from '@/lib/seguranca';
 import { limparPagamento, hojeBR } from '@/lib/pagamento';
@@ -130,8 +131,20 @@ async function _PUT(req, { params }) {
     }
   }
 
+  // estoque: concluir dá baixa nas peças do catálogo; reabrir devolve o que foi baixado
+  let mov = null;
+  if (status === 'concluido' && atual.status !== 'concluido') {
+    const cat = await lerCatalogo().catch(() => null);
+    const baixa = cat ? baixaDaOrdem(r, cat) : [];
+    if (baixa.length) { mov = { cat, baixa, sinal: -1 }; r.baixaEstoque = baixa; }
+  } else if (atual.status === 'concluido' && status && status !== 'concluido' && (atual.baixaEstoque || []).length) {
+    const cat = await lerCatalogo().catch(() => null);
+    if (cat) { mov = { cat, baixa: atual.baixaEstoque, sinal: 1 }; r.baixaEstoque = []; }
+  }
+
   try {
     await gravarRelatorio(r);
+    if (mov) await gravarCatalogo(aplicarEstoque(mov.cat, mov.baixa, mov.sinal)).catch(() => {});
   } catch (e) {
     if (e?.status === 402) throw e; // conta bloqueada: resposta clara (tratarErros)
     return NextResponse.json({ erro: e.message || 'Falha ao salvar.' }, { status: 500 });

@@ -66,6 +66,43 @@ export default function Editor({ inicial, equipe = null }) {
   useEffect(() => {
     fetch('/api/catalogo').then((res) => (res.ok ? res.json() : { itens: [] })).then((j) => setCatalogo(j.itens || [])).catch(() => {});
   }, []);
+  // IA: organiza o relato (falado ou digitado) nos campos do laudo
+  const [iaAtiva, setIaAtiva] = useState(false);
+  const [relato, setRelato] = useState('');
+  const [ia, setIa] = useState({ ocupado: false, erro: '', antes: null });
+  useEffect(() => {
+    fetch('/api/ia/organizar').then((res) => (res.ok ? res.json() : {})).then((j) => setIaAtiva(!!j.ativa)).catch(() => {});
+  }, []);
+  async function organizar() {
+    setIa({ ocupado: true, erro: '', antes: null });
+    try {
+      const res = await fetch('/api/ia/organizar', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ relato, categoria: r.categoria, equip: r.categoria === 'servico' ? r.servico : r.equip }) });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(j.erro || 'A IA não respondeu. Tente de novo.');
+      const c = j.campos || {};
+      const atual = rAtual.current;
+      const antes = { recl: atual.recl, proc: atual.proc, res: atual.res, diag: atual.diag, concl: atual.concl, resultado: atual.resultado };
+      const novo = {};
+      for (const k of ['recl', 'proc', 'diag', 'concl']) if (String(c[k] || '').trim()) novo[k] = c[k];
+      if (Array.isArray(c.res) && c.res.length) novo.res = c.res;
+      if (c.resultado) novo.resultado = c.resultado;
+      if (!Object.keys(novo).length) throw new Error('A IA não achou informação suficiente no relato. Conte um pouco mais.');
+      sujo.current = true;
+      setEstado({ tipo: 'pendente', msg: '' });
+      setR((p) => ({ ...p, ...novo }));
+      setIa({ ocupado: false, erro: '', antes });
+    } catch (e) {
+      setIa({ ocupado: false, erro: e.message, antes: null });
+    }
+  }
+  function desfazerIa() {
+    if (!ia.antes) return;
+    sujo.current = true;
+    setEstado({ tipo: 'pendente', msg: '' });
+    setR((p) => ({ ...p, ...ia.antes }));
+    setIa({ ocupado: false, erro: '', antes: null });
+  }
+
   const sujo = useRef(false);
   const timer = useRef(null);
   const rAtual = useRef(r);
@@ -521,6 +558,21 @@ export default function Editor({ inicial, equipe = null }) {
               </div>
 
               <div className="painel" hidden={aba !== 't2'}>
+                {iaAtiva && !travado && (
+                  <fieldset className="ed-ia">
+                    <legend>Relato rápido <small className="leg-dica">IA</small></legend>
+                    <p className="hint">Fale ou escreva do seu jeito o que o cliente reclamou, o que você testou e o que encontrou. A IA organiza nos campos abaixo, em linguagem técnica. Confira antes de enviar.</p>
+                    <Area id="relato" valor={relato} linhas={4} onChange={setRelato} />
+                    <div className="ed-ia-bts">
+                      <button type="button" className="btn primary" onClick={organizar} disabled={ia.ocupado || relato.trim().length < 20}>
+                        {ia.ocupado ? 'Organizando…' : 'Organizar no laudo'}
+                      </button>
+                      {ia.antes && <button type="button" className="btn ghost" onClick={desfazerIa}>Desfazer</button>}
+                    </div>
+                    {ia.erro && <p className="estado erro" role="alert">{ia.erro}</p>}
+                    {ia.antes && <p className="estado" role="status">Pronto: os campos abaixo foram preenchidos. Revise e ajuste o que precisar.</p>}
+                  </fieldset>
+                )}
                 <fieldset>
                   <legend>{serv ? '3. Serviço solicitado' : '3. Reclamação informada'}</legend>
                   <Area id="recl" valor={r.recl} onChange={(v) => set('recl', v)} />
