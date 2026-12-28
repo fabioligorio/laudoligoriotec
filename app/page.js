@@ -159,12 +159,22 @@ export default async function Pagina() {
   // concluído e ainda não pago: o dinheiro que falta entrar (o mais antigo primeiro)
   const aReceberLista = (rel || []).filter((r) => r.status === 'concluido' && !r.pagamento && r.total > 0)
     .sort((a, b) => String(a.concluidoEm || '').localeCompare(String(b.concluidoEm || '')));
-  const aReceber = aReceberLista.map((r) => ({
-    chave: `rc${r.id}`, grupo: 0, tipo: `${qual(r)} · Concluído, a receber`, nome: r.cliente, detalhe: `R$ ${brl(r.total)} · ${r.equip}`,
-    href: `/r/${r.id}`, quando: r.concluidoEm || r.atualizadoEm,
-    acao: { tipo: 'cobrar', id: r.id, num: r.num, total: r.total, token: r.linkToken, zap: zapDoLaudo(r) },
-  }));
-  const aReceberTotal = aReceberLista.reduce((s, r) => s + r.total, 0);
+  const falta = (r) => Math.max(0, r.total - (r.sinalPago?.valor || 0));
+  // aprovado com sinal combinado e ainda não pago: cobrar o sinal para começar
+  const sinais = (rel || []).filter((r) => r.status === 'aprovado' && r.sinalPct > 0 && !r.sinalPago && !r.pagamento && r.total > 0).map((r) => {
+    const v = Math.round(r.total * r.sinalPct) / 100;
+    return {
+      chave: `sn${r.id}`, grupo: 0, tipo: `${qual(r)} · Aprovado, sinal a receber`, nome: r.cliente, detalhe: `Sinal R$ ${brl(v)} (${r.sinalPct}%) · ${r.equip}`,
+      href: `/r/${r.id}`, quando: r.aprovacao?.em || r.atualizadoEm, valor: v,
+      acao: { tipo: 'cobrar', sinal: true, id: r.id, num: r.num, total: v, token: r.linkToken, zap: zapDoLaudo(r) },
+    };
+  });
+  const aReceber = [...sinais, ...aReceberLista.map((r) => ({
+    chave: `rc${r.id}`, grupo: 0, tipo: `${qual(r)} · Concluído, a receber`, nome: r.cliente, detalhe: `R$ ${brl(falta(r))}${r.sinalPago ? ' (já pagou o sinal)' : ''} · ${r.equip}`,
+    href: `/r/${r.id}`, quando: r.concluidoEm || r.atualizadoEm, valor: falta(r),
+    acao: { tipo: 'cobrar', id: r.id, num: r.num, total: falta(r), token: r.linkToken, zap: zapDoLaudo(r) },
+  }))];
+  const aReceberTotal = aReceber.reduce((s, x) => s + x.valor, 0);
 
   // uma lista só falha inteira se nenhuma das fontes dela carregou; senão mostra o que veio e avisa o que faltou
   const faltaVoce = [[vis, 'visitas'], [rel, 'laudos'], [prop, 'propostas']].filter(([x]) => x === null).map(([, n]) => n);

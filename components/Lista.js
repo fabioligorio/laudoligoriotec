@@ -1,4 +1,5 @@
 'use client';
+import { planilhaDasOrdens } from '@/lib/relatorios';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -176,6 +177,13 @@ export default function Lista({ inicial, propostas: propsIniciais = [] }) {
           <div className="lista-titulo">
             <h2>Meus <em>trabalhos</em></h2>
           </div>
+          {itens.length > 0 && (
+            <button type="button" className="btn ghost" onClick={() => {
+              const url = URL.createObjectURL(new Blob([planilhaDasOrdens(itens)], { type: 'text/csv;charset=utf-8' }));
+              const a = document.createElement('a'); a.href = url; a.download = 'ordens-de-servico.csv';
+              document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+            }}>Baixar planilha</button>
+          )}
         </div>
         {erro && <p className="estado erro" role="alert">{erro}</p>}
 

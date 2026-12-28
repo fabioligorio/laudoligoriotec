@@ -9,6 +9,7 @@ import * as I from './Icones';
 import { Simbolo } from './Marca';
 import { MarcaEmpresa, useEmpresa } from './Empresa';
 import { identificacao, usaLogoLigorio, zapVisivel } from '@/lib/empresa';
+import { pctSinal, valorSinal } from '@/lib/sinal';
 import { brl, fdate, numero, tituloDe, itensDoOrcamento, totalDoOrcamento, totalOriginal, opcionaisDe, garantiaAte, linhas, itens, paragrafos, pecasDe, qtdDe, subtotalDe } from '@/lib/format';
 
 /* QR que abre conversa no WhatsApp da empresa */
@@ -253,7 +254,7 @@ export function Orcamento({ r, qr }) {
   const gar = itens(r.gar);
   const pag = itens(r.pag);
   const temGar = gar.length > 0 || String(r.garObs || '').trim() || r.garantiaAte || garantiaAte(r);
-  const temPag = pag.length > 0 || String(r.prazo || '').trim();
+  const temPag = pag.length > 0 || String(r.prazo || '').trim() || pctSinal(r) > 0;
   // muitos itens: modo compacto (a impressão ainda reduz o que faltar para caber numa página)
   const compacto = linhasOrc.length + pecas.length + (r.aprovacao ? 0 : opcionaisDe(r).length) > 8 || pecas.length >= 4;
   return (
@@ -394,6 +395,7 @@ export function Orcamento({ r, qr }) {
                 {pag.length > 0 && <ul>{pag.map((g, i) => <li key={i}>{g}</li>)}</ul>}
                 {pag.length > 0 && String(r.prazo || '').trim() && <div className="sepl" />}
                 {String(r.prazo || '').trim() && <div>Prazo de execução: {r.prazo}</div>}
+                {pctSinal(r) > 0 && <div className="note forte">Sinal de {pctSinal(r)}% (R$ {brl(valorSinal(r))}) na aprovação.</div>}
               </div>
             </div>
           ) : <div />}

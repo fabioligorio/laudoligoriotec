@@ -56,7 +56,7 @@ export default function Financeiro({ inicial }) {
   const recebido = recebidos.reduce((a, r) => a + totalDe(r), 0);
   // a receber: tudo o que ainda não foi pago, de qualquer época
   const pendentes = comDia.filter((r) => !pago(r));
-  const aReceber = pendentes.reduce((a, r) => a + totalDe(r), 0);
+  const aReceber = pendentes.reduce((a, r) => a + Math.max(0, totalDe(r) - (r.sinalPago?.valor || 0)), 0);
   const pendFeitos = pendentes.filter((r) => r.status === 'concluido');
   const v = (n) => (oculto ? 'R$ ••••' : `R$ ${brl(n)}`);
 
@@ -115,6 +115,7 @@ export default function Financeiro({ inicial }) {
       <main className="lista fin" id="conteudo" tabIndex={-1}>
         <div className="lista-titulo">
           <h2>Financeiro</h2>
+          <p className="hint"><Link href="/relatorios">Ver relatórios: ticket médio, orçamentos aprovados e faturamento por técnico</Link></p>
         </div>
 
         <div className="fin-controles">

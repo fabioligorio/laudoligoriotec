@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState } from 'react';
 import AssinaturaPad from './AssinaturaPad';
 import DoCatalogo from './DoCatalogo';
-import { usePessoa } from './Empresa';
+import { usePessoa, useEmpresa } from './Empresa';
+import { mensagemEtapa } from '@/lib/avisos';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Folhas } from './Documento';
@@ -10,6 +11,7 @@ import { Texto, Area, Linhas, Foto } from './Campos';
 import { OPCOES_DESENHO } from './Icones';
 import { numeroAuto, numero, pecasDe, totalDoOrcamento, brl, fdate, diasDoTexto } from '@/lib/format';
 import { FORMAS, hojeBR } from '@/lib/pagamento';
+import { OPCOES_SINAL, pctSinal, valorSinal, restante } from '@/lib/sinal';
 import { STATUS, ORDEM_STATUS, rotuloStatus, CATEGORIAS, ehServico, nomesDoc } from '@/lib/status';
 import { aplicarModelo, MODELO_PADRAO } from '@/lib/defaults';
 import { imprimir } from '@/lib/impressao';
@@ -61,11 +63,30 @@ export default function Editor({ inicial, equipe = null }) {
   // recebimento: formulário aberto { em, forma, erro, enviando }
   const [receb, setReceb] = useState(null);
   const pessoa = usePessoa();
+  const empresa = useEmpresa();
+  const [avisoEtapa, setAvisoEtapa] = useState(null); // depois de aprovar ou concluir: sugere avisar o cliente
   // catálogo de serviços e peças, para montar o orçamento escolhendo da lista
   const [catalogo, setCatalogo] = useState([]);
   useEffect(() => {
     fetch('/api/catalogo').then((res) => (res.ok ? res.json() : { itens: [] })).then((j) => setCatalogo(j.itens || [])).catch(() => {});
   }, []);
+  // histórico do equipamento: outras ordens com o mesmo nº de série (ou o mesmo cliente e equipamento)
+  const [historico, setHistorico] = useState(null);
+  const chaveHist = `${String(r.serie || '').trim().toLowerCase()}|${String(r.cliente || '').trim().toLowerCase()}|${String(r.equip || '').trim().toLowerCase()}`;
+  useEffect(() => {
+    const [serie, cli, eq] = chaveHist.split('|');
+    if (!serie && !(cli && eq)) { setHistorico(null); return; }
+    const t = setTimeout(() => {
+      fetch('/api/relatorios').then((res) => (res.ok ? res.json() : [])).then((lista) => {
+        const n = (x) => String(x || '').trim().toLowerCase();
+        setHistorico((lista || []).filter((x) => x.id !== r.id && (serie ? n(x.serie) === serie : n(x.cliente) === cli && n(x.equip) === eq))
+          .sort((a, b) => String(b.data || '').localeCompare(String(a.data || ''))).slice(0, 8));
+      }).catch(() => {});
+    }, 900);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chaveHist, r.id]);
+
   // IA: organiza o relato (falado ou digitado) nos campos do laudo
   const [iaAtiva, setIaAtiva] = useState(false);
   const [relato, setRelato] = useState('');
@@ -242,15 +263,26 @@ export default function Editor({ inicial, equipe = null }) {
   function mudarSituacao(s) {
     if (s === r.status) return;
     const precisaConfirmar = s === 'concluido' || r.status === 'concluido';
-    const go = () => salvar(s, r.status === 'concluido' ? 'Ordem reaberta para edição.' : MSG[s]);
+    const go = async () => {
+      const ok = await salvar(s, r.status === 'concluido' ? 'Ordem reaberta para edição.' : MSG[s]);
+      setAvisoEtapa(ok && (s === 'aprovado' || s === 'concluido') ? (s === 'aprovado' ? 'aprovado' : 'pronto') : null);
+    };
     if (precisaConfirmar) confirmar('st-' + s, go);
     else go();
   }
 
   function acoes(id) {
     const ocupado = estado.tipo === 'salvando';
+    const urlCli = r.compartilhar?.ativo && typeof window !== 'undefined' ? `${window.location.origin}/c/${r.compartilhar.token}` : '';
     return (
       <div className="acoes-ed">
+        {avisoEtapa && (
+          <div className="ed-avisar" role="status">
+            <span>{avisoEtapa === 'pronto' ? 'Serviço concluído.' : 'Ordem aprovada.'} Avise o cliente:</span>
+            <a className="btn primary" href={`https://wa.me/?text=${encodeURIComponent(mensagemEtapa(avisoEtapa, r, empresa, urlCli))}`} target="_blank" rel="noopener" onClick={() => setAvisoEtapa(null)}>Avisar pelo WhatsApp</a>
+            <button type="button" className="btn ghost" onClick={() => setAvisoEtapa(null)}>Agora não</button>
+          </div>
+        )}
         {r.aprovacao && (r.status === 'aprovado' || r.status === 'concluido') && (
           <p className="ed-aprov">
             <b>{r.aprovacao.pelo === 'link' ? 'Aprovado pelo cliente no link' : r.aprovacao.pelo === 'proposta' ? `Aceito na proposta ${r.aprovacao.proposta || ''}` : 'Marcado como aprovado'}</b>
@@ -298,6 +330,64 @@ export default function Editor({ inicial, equipe = null }) {
     }
   }
 
+  // sinal recebido: { em, forma } ou null para desfazer
+  const [recSinal, setRecSinal] = useState(null);
+  async function gravarSinal(valor) {
+    setRecSinal((x) => x && { ...x, enviando: true, erro: '' });
+    try {
+      const j = await api(`/api/relatorios/${r.id}`, { method: 'PUT', body: JSON.stringify({ sinalPago: valor }) });
+      setR((p) => ({ ...p, sinalPago: j.sinalPago || null, atualizadoEm: j.atualizadoEm }));
+      setRecSinal(null);
+      setEstado({ tipo: 'salvo', msg: valor ? 'Sinal registrado.' : 'Sinal voltou para a receber.' });
+    } catch (e) {
+      setRecSinal((x) => (x ? { ...x, enviando: false, erro: e.message } : x));
+      if (!valor) setEstado({ tipo: 'erro', msg: e.message });
+    }
+  }
+  function blocoSinal() {
+    if (!pctSinal(r) || r.pagamento?.em || !['aguardando', 'aprovado', 'concluido'].includes(r.status)) return null;
+    if (r.sinalPago?.em) {
+      return (
+        <div className="ed-pag pago">
+          <span><b>Sinal recebido</b> em {fdate(r.sinalPago.em)} · {r.sinalPago.forma} · R$ {brl(r.sinalPago.valor)}</span>
+          <button type="button" className="btn ghost" onClick={() => confirmar('sinal-desfazer', () => gravarSinal(null))}>
+            {armado === 'sinal-desfazer' ? 'Clique de novo para desfazer' : 'Desfazer'}
+          </button>
+        </div>
+      );
+    }
+    if (recSinal) {
+      return (
+        <div className="ed-pag aberto">
+          <b>Registrar sinal · R$ {brl(valorSinal(r))}</b>
+          <div className="ed-pag-campos">
+            <label>Recebido em
+              <input type="date" value={recSinal.em} max={hojeBR()} onChange={(e) => setRecSinal({ ...recSinal, em: e.target.value, erro: '' })} />
+            </label>
+            <label>Forma
+              <select value={recSinal.forma} onChange={(e) => setRecSinal({ ...recSinal, forma: e.target.value })}>
+                {FORMAS.map((f) => <option key={f}>{f}</option>)}
+              </select>
+            </label>
+          </div>
+          {recSinal.erro && <p className="estado erro" role="alert">{recSinal.erro}</p>}
+          <div className="ed-assin-bts">
+            <button type="button" className="btn primary" disabled={recSinal.enviando} onClick={() => gravarSinal({ em: recSinal.em, forma: recSinal.forma })}>
+              {recSinal.enviando ? 'Salvando…' : 'Confirmar sinal'}
+            </button>
+            <button type="button" className="btn ghost" onClick={() => setRecSinal(null)}>Cancelar</button>
+          </div>
+        </div>
+      );
+    }
+    return (
+      <div className="ed-pag sinal">
+        <span><b>Sinal a receber</b> · {pctSinal(r)}% · R$ {brl(valorSinal(r))}</span>
+        <button type="button" className="btn" onClick={() => setRecSinal({ em: hojeBR(), forma: 'PIX' })}>Marcar sinal recebido</button>
+      </div>
+    );
+  }
+
   async function gravarPagamento(valor) {
     setReceb((x) => x && { ...x, enviando: true, erro: '' });
     try {
@@ -312,8 +402,10 @@ export default function Editor({ inicial, equipe = null }) {
   }
 
   function blocoPagamento() {
-    if (r.status !== 'aprovado' && r.status !== 'concluido') return null;
-    const total = totalDoOrcamento(r);
+    const sin = blocoSinal();
+    if (r.status !== 'aprovado' && r.status !== 'concluido') return sin;
+    const total = r.pagamento?.em ? totalDoOrcamento(r) : restante(r);
+    const comSinal = (el) => (sin ? <>{sin}{el}</> : el);
     if (r.pagamento?.em) {
       return (
         <div className="ed-pag pago">
@@ -325,9 +417,9 @@ export default function Editor({ inicial, equipe = null }) {
       );
     }
     if (receb) {
-      return (
+      return comSinal(
         <div className="ed-pag aberto">
-          <b>Registrar recebimento · R$ {brl(total)}</b>
+          <b>Registrar recebimento · R$ {brl(total)}{r.sinalPago?.em ? ' (o que falta, além do sinal)' : ''}</b>
           <div className="ed-pag-campos">
             <label>Recebido em
               <input type="date" value={receb.em} max={hojeBR()} onChange={(e) => setReceb({ ...receb, em: e.target.value, erro: '' })} />
@@ -348,9 +440,9 @@ export default function Editor({ inicial, equipe = null }) {
         </div>
       );
     }
-    return (
+    return comSinal(
       <div className="ed-pag">
-        <span><b>A receber</b> · R$ {brl(total)}</span>
+        <span><b>{r.sinalPago?.em ? 'Falta receber' : 'A receber'}</b> · R$ {brl(total)}</span>
         <button type="button" className="btn" onClick={() => setReceb({ em: hojeBR(), forma: 'PIX' })}>Marcar recebido</button>
       </div>
     );
@@ -522,6 +614,12 @@ export default function Editor({ inicial, equipe = null }) {
                   <Texto id="comp" rotulo="Componente" valor={r.comp} onChange={(v) => set('comp', v)} />
                   <Texto id="alim" rotulo="Alimentação" valor={r.alim} onChange={(v) => set('alim', v)} />
                   <Texto id="serie" rotulo="Nº de série" dica="opcional: ajuda na garantia e no histórico" valor={r.serie} onChange={(v) => set('serie', v)} />
+                  {historico?.length > 0 && (
+                    <div className="ed-hist">
+                      <b>Já atendemos este equipamento {historico.length === 1 ? '1 vez' : `${historico.length} vezes`}</b>
+                      <ul>{historico.map((h) => <li key={h.id}><Link href={`/r/${h.id}`}>{fdate(h.data)} · nº {h.num}</Link> · {h.resultado === 'APROVADO' ? 'Aprovado' : rotuloStatus(h.status)}{h.total ? ` · R$ ${brl(h.total)}` : ''}</li>)}</ul>
+                    </div>
+                  )}
                   <label htmlFor="icone">Desenho do equipamento
                     <select id="icone" value={r.icone} onChange={(e) => set('icone', e.target.value)}>
                       {OPCOES_DESENHO.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
@@ -701,6 +799,13 @@ export default function Editor({ inicial, equipe = null }) {
                   <legend>Pagamento e prazo</legend>
                   <Texto id="pag" rotulo="Condições de pagamento" valor={r.pag} onChange={(v) => set('pag', v)} />
                   <Texto id="prazo" rotulo="Prazo de execução" valor={r.prazo} onChange={(v) => set('prazo', v)} />
+                  <label htmlFor="sinalPct">
+                    <span>Sinal antes do serviço <small>ex.: para comprar a peça</small></span>
+                    <select id="sinalPct" value={pctSinal(r)} disabled={travado || !!r.sinalPago?.em} onChange={(e) => set('sinalPct', Number(e.target.value))}>
+                      {OPCOES_SINAL.map((p) => <option key={p} value={p}>{p === 0 ? 'Sem sinal' : p === 100 ? 'Pagamento total adiantado' : `${p}% na aprovação`}</option>)}
+                    </select>
+                  </label>
+                  {pctSinal(r) > 0 && <p className="hint">Sinal de R$ {brl(valorSinal(r))}. No link, o cliente vê o PIX do sinal logo depois de aprovar.</p>}
                 </fieldset>
               </div>
             </fieldset>
@@ -729,6 +834,7 @@ export default function Editor({ inicial, equipe = null }) {
             )}
             <span className="sp" />
             <button className="btn" type="button" onClick={duplicar}>Duplicar</button>
+            {r.compartilhar?.ativo && <Link className="btn" href={`/r/${r.id}/etiqueta`} title="Etiqueta com QR para colar no equipamento">Etiqueta</Link>}
             {!travado && (
               <button className="btn" type="button" onClick={() => salvar(undefined, 'Salvo.')} disabled={estado.tipo === 'salvando'}>
                 Salvar

@@ -23,8 +23,8 @@ const Pontos = () => <svg {...tr}><circle cx="5.5" cy="12" r="1.2" /><circle cx=
 const SECOES = [
   { href: '/', nome: 'Início', icone: Casa, fixa: true },
   { href: '/laudos', nome: 'Trabalhos', icone: Prancheta, fixa: true, tambem: ['/propostas', '/r'] },
-  { href: '/solicitacoes', nome: 'Visitas', icone: Calendario, fixa: true },
-  { href: '/financeiro', nome: 'Financeiro', dono: true },
+  { href: '/solicitacoes', nome: 'Visitas', icone: Calendario, fixa: true, tambem: ['/agenda'] },
+  { href: '/financeiro', nome: 'Financeiro', dono: true, tambem: ['/relatorios'] },
   { href: '/clientes', nome: 'Clientes' },
   { href: '/configuracoes', nome: 'Configurações', dono: true, tambem: ['/catalogo', '/empresa', '/equipe', '/modelo'] },
   { href: '/painel', nome: 'Contas', painel: true },

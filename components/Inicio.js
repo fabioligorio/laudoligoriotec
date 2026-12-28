@@ -210,12 +210,14 @@ function Acoes({ it, origem, agora, estado, lembrar, desfazer, adiar }) {
   // concluído e não pago: cobrar pelo WhatsApp, com o link onde está o PIX
   if (a.tipo === 'cobrar') {
     const link = a.token && origem ? `\n${origem}/c/${a.token}#pagamento` : '';
-    const msg = `Olá${it.nome ? `, ${String(it.nome).trim()}` : ''}! ${apresentacao(empresa)} O serviço${a.num ? ` da ordem nº ${a.num}` : ''} foi concluído. O valor ficou em R$ ${brl(a.total)}.${link ? ' Você pode pagar pelo PIX neste link:' : ''}${link}`;
+    const msg = a.sinal
+      ? `Olá${it.nome ? `, ${String(it.nome).trim()}` : ''}! ${apresentacao(empresa)} Obrigado por aprovar${a.num ? ` a ordem nº ${a.num}` : ''}. Para começar o serviço, o sinal fica em R$ ${brl(a.total)}.${link ? ' Você pode pagar pelo PIX neste link:' : ''}${link}`
+      : `Olá${it.nome ? `, ${String(it.nome).trim()}` : ''}! ${apresentacao(empresa)} O serviço${a.num ? ` da ordem nº ${a.num}` : ''} foi concluído. O valor ficou em R$ ${brl(a.total)}.${link ? ' Você pode pagar pelo PIX neste link:' : ''}${link}`;
     const hrefC = `${a.zap || 'https://wa.me/'}?text=${encodeURIComponent(msg)}`;
     return (
       <div className="fila-acoes">
         <a className="fila-acao" href={hrefC} target="_blank" rel="noopener" aria-label={`Cobrar ${nome} pelo WhatsApp (abre fora do sistema)`}>
-          <IconeConversa />{a.zap ? 'Cobrar' : 'Cobrar (escolher contato)'}
+          <IconeConversa />{a.sinal ? (a.zap ? 'Cobrar sinal' : 'Cobrar sinal (escolher contato)') : a.zap ? 'Cobrar' : 'Cobrar (escolher contato)'}
         </a>
         <Link className="fila-acao leve" href={`${it.href}#pagamento`} aria-label={`Registrar o pagamento de ${nome}`}>Registrar pagamento</Link>
       </div>

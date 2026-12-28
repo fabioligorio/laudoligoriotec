@@ -7,6 +7,7 @@ import { CreditoSistema } from './Credito';
 import { ajustarFolhas } from '@/lib/impressao';
 import { brl, fdate, numero, tituloDe, totalDoOrcamento, totalOriginal, nomeParaSaudar, opcionaisDe, somaOpcionais } from '@/lib/format';
 import { subtotalAditivo } from '@/lib/aditivos';
+import { pctSinal, valorSinal, restante } from '@/lib/sinal';
 import { linkZap, zapVisivel, pixParaCopiar, favorecidoPix } from '@/lib/empresa';
 import { linkSeguro, fotoSegura } from '@/lib/seguranca';
 import { codigoPix } from '@/lib/pix';
@@ -228,7 +229,7 @@ function AprovarOrcamento({ r, token, situacao, num, total, wa, msgAprovar, onAp
       </div>
       <label className="prop-check">
         <input type="checkbox" checked={aceite} onChange={(e) => setAceite(e.target.checked)} />
-        <span>Li e aprovo o orçamento nº {num}{r.cliente ? `, em nome de ${r.cliente}` : ''}, no valor de <b>R$ {brl(totalComOpc)}</b>{marcados.length ? `, com ${marcados.length === 1 ? '1 opcional' : `${marcados.length} opcionais`}` : ''}.</span>
+        <span>Li e aprovo o orçamento nº {num}{r.cliente ? `, em nome de ${r.cliente}` : ''}, no valor de <b>R$ {brl(totalComOpc)}</b>{marcados.length ? `, com ${marcados.length === 1 ? '1 opcional' : `${marcados.length} opcionais`}` : ''}{pctSinal(r) ? `, com sinal de ${pctSinal(r)}% para começar` : ''}.</span>
       </label>
       {erro && <p className="estado erro" role="alert">{erro}</p>}
       <button type="submit" className="btn primary cli-aprovar" disabled={enviando}>{enviando ? 'Enviando…' : 'Aprovar orçamento'}</button>
@@ -545,11 +546,19 @@ export default function ClientePagina({ r: inicial, token, situacao, pago = fals
                 : 'Depois de aprovar, pague por PIX com a chave abaixo. Confira o nome do favorecido no app do banco e envie o comprovante pelo WhatsApp.'}
             </p>
             {esperaAprovar ? (
-              <p className="cli-pix-espera">O código PIX aparece aqui depois que você aprovar o orçamento.</p>
+              <p className="cli-pix-espera">{pctSinal(r) ? `Combinamos um sinal de ${pctSinal(r)}% (R$ ${brl(valorSinal(r))}) para começar o serviço. O código PIX do sinal aparece aqui depois que você aprovar.` : 'O código PIX aparece aqui depois que você aprovar o orçamento.'}</p>
+            ) : pago ? (
+              <p className="cli-pix-espera ok">Pagamento recebido. Obrigado!</p>
+            ) : pctSinal(r) > 0 && !r.sinalPago?.em ? (
+              <>
+                <div className="cli-sinal"><b>Sinal para começar o serviço: R$ {brl(valorSinal(r))}</b><span>{pctSinal(r)}% do total de R$ {brl(total)}. O restante, R$ {brl(Math.max(0, total - valorSinal(r)))}, fica para o fim do serviço.</span></div>
+                <Pix total={valorSinal(r)} e={e} num={`${num}-SINAL`} />
+              </>
             ) : (
               <>
+                {r.sinalPago?.em && <p className="cli-pix-dica"><b>Sinal de R$ {brl(r.sinalPago.valor)} recebido.</b> Abaixo está o valor que falta.</p>}
                 {aditPend && <p className="cli-pix-dica"><b>Atenção:</b> há um aditivo esperando a sua confirmação. O valor abaixo ainda não inclui ele.</p>}
-                <Pix total={total} e={e} num={num} />
+                <Pix total={restante(r)} e={e} num={num} />
               </>
             )}
           </section>

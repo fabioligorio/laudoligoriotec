@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { upload } from '@vercel/blob/client';
 import { numero, doQue, nomeParaSaudar, tituloDe, totaisSeparados, brl } from '@/lib/format';
 import { useEmpresa } from './Empresa';
+import { ETAPAS_AVISO, mensagemEtapa } from '@/lib/avisos';
 import { comprimir } from './Campos';
 
 // Aba "Cliente" do editor: link para o cliente e as fotos e vídeos do serviço.
@@ -218,6 +219,18 @@ export default function AbaCliente({ r, set, setR }) {
           </>
         )}
       </fieldset>
+
+      {ETAPAS_AVISO.some((x) => x.quando(r, empresa)) && (
+        <fieldset>
+          <legend>Avisar o cliente</legend>
+          <p className="hint">Mensagens prontas para cada etapa. Abre o WhatsApp para você escolher a conversa do cliente e enviar.</p>
+          <div className="avisos-bts">
+            {ETAPAS_AVISO.filter((x) => x.quando(r, empresa)).map((x) => (
+              <a key={x.k} className="btn" href={`https://wa.me/?text=${encodeURIComponent(mensagemEtapa(x.k, r, empresa, url))}`} target="_blank" rel="noopener">{x.rot}</a>
+            ))}
+          </div>
+        </fieldset>
+      )}
 
       <fieldset>
         <legend>Nota fiscal</legend>

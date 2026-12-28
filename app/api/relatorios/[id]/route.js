@@ -5,6 +5,7 @@ import { baixaDaOrdem, aplicarEstoque } from '@/lib/catalogo';
 import { STATUS } from '@/lib/status';
 import { limparRelatorio, assinaturaLimpa } from '@/lib/seguranca';
 import { limparPagamento, hojeBR } from '@/lib/pagamento';
+import { valorSinal, pctSinal } from '@/lib/sinal';
 import { semLogin, sessaoAtual } from '@/lib/sessao';
 
 export const dynamic = 'force-dynamic';
@@ -16,7 +17,7 @@ const EDITAVEIS = [
   'tipo', 'categoria', 'servico', 'local', 'cliente', 'data', 'num', 'equip', 'comp', 'alim', 'icone', 'eqPhoto',
   'tecnico', 'site', 'zap', 'recl', 'proc', 'res', 'diag', 'concl', 'resultado',
   'tDef', 'defPhotos', 'tNew', 'pecas', 'pecaItem', 'itens', 'opcionais',
-  'gar', 'garObs', 'garDias', 'manutMeses', 'serie', 'pag', 'prazo',
+  'gar', 'garObs', 'garDias', 'manutMeses', 'serie', 'sinalPct', 'pag', 'prazo',
   'videos', 'msgCliente', 'notaFiscal',
 ];
 
@@ -94,6 +95,21 @@ async function _PUT(req, { params }) {
       if (p.erro) return NextResponse.json({ erro: p.erro }, { status: 400 });
       const s = await sessaoAtual();
       r.pagamento = { ...p.pagamento, registradoEm: agora, por: s.nome || '' };
+    }
+  }
+
+  // sinal (entrada): registrar que o cliente pagou o sinal, ou desfazer (null)
+  if (corpo && 'sinalPago' in corpo) {
+    if (corpo.sinalPago === null) {
+      r.sinalPago = null;
+    } else {
+      const st = status || atual.status;
+      if (!['aguardando', 'aprovado', 'concluido'].includes(st)) return NextResponse.json({ erro: 'Registre o sinal depois de mandar o orçamento ao cliente.' }, { status: 409 });
+      if (!pctSinal(r)) return NextResponse.json({ erro: 'Esta ordem não tem sinal combinado.' }, { status: 409 });
+      const p = limparPagamento(corpo.sinalPago, hojeBR());
+      if (p.erro) return NextResponse.json({ erro: p.erro.replace('recebimento', 'sinal') }, { status: 400 });
+      const s = await sessaoAtual();
+      r.sinalPago = { ...p.pagamento, valor: valorSinal({ ...r, sinalPago: null }), registradoEm: agora, por: s.nome || '' };
     }
   }
 
